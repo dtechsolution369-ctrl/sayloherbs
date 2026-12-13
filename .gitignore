@@ -1,0 +1,58 @@
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+saylo_config.php
+*.pem
+*.key
+
+# Database files and backups
+*.sql
+*.sql.gz
+*.dump
+/backups/
+/backup.html
+/products_data.json
+
+# Log files
+*.log
+logs/
+error_log
+
+# Temporary files and archives
+*.tmp
+*.bak
+*.zip
+*.rar
+*.7z
+
+# Dependencies
+/vendor/
+/node_modules/
+
+# IDE and editor settings
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Test and debug files
+test_*.php
+test_*.html
+debug_*.php
+debug_*.html
+
+# Legacy files containing hardcoded credentials
+/save_hero.html
+
+# Legacy admin file containing hardcoded credentials
+/saylo_admin.html
+
+# Temporary test images
+/images/test_*.jpg
+/images/test_*.jpeg
+/images/test_*.png
