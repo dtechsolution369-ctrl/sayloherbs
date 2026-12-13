@@ -56,3 +56,11 @@ debug_*.html
 /images/test_*.jpg
 /images/test_*.jpeg
 /images/test_*.png
+
+# Restructured private files
+/config/saylo_config.php
+/storage/
+/public/saylo_admin.html
+/public/images/test_*.jpg
+/public/images/test_*.jpeg
+/public/images/test_*.png

@@ -1,5 +1,5 @@
 <?php
-require_once 'saylo_config.php';
+require_once dirname(__DIR__) . '/config/saylo_config.php';
 $db = getDB();
 
 function getSetting($db,$key,$def=''){

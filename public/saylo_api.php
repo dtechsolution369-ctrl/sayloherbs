@@ -5,7 +5,7 @@
 //  Reviews, Enquiries, Settings, Admin Auth
 // ═══════════════════════════════════════════════════
 
-require_once 'saylo_config.php';
+require_once dirname(__DIR__) . '/config/saylo_config.php';
 
 
 header('Content-Type: application/json; charset=utf-8');
@@ -174,14 +174,14 @@ if ($action === 'upload_image') {
 // ── Save Products to JSON file (backup) ──
 if ($action === 'save_products_file') {
     $prods = $body['products'] ?? [];
-    $file = __DIR__ . '/products_data.json';
+    $file = dirname(__DIR__) . '/storage/data/products_data.json';
     file_put_contents($file, json_encode($prods, JSON_UNESCAPED_UNICODE));
     ok(['saved' => count($prods)]);
 }
 
 // ── Get Products from JSON file ──
 if ($action === 'get_products_file') {
-    $file = __DIR__ . '/products_data.json';
+    $file = dirname(__DIR__) . '/storage/data/products_data.json';
     if (file_exists($file)) {
         $prods = json_decode(file_get_contents($file), true) ?: [];
         ok($prods);
@@ -480,7 +480,7 @@ if ($action === 'backup_create') {
     }
 
     // Server pe bhi save karo
-    $backupDir = __DIR__ . '/backups';
+    $backupDir = dirname(__DIR__) . '/storage/backups';
     if (!is_dir($backupDir)) {
         mkdir($backupDir, 0755, true);
         // .htaccess se direct access band karo
@@ -561,7 +561,7 @@ if ($action === 'get_backup_email') {
 
 if ($action === 'backup_list') {
     if (empty($_SESSION['saylo_admin'])) err('Unauthorized', 401);
-    $backupDir = __DIR__ . '/backups';
+    $backupDir = dirname(__DIR__) . '/storage/backups';
     $files = glob($backupDir.'/backup_*.json') ?: [];
     usort($files, function($a,$b){ return filemtime($b)-filemtime($a); }); // newest first
     $list = array_map(function($f){
@@ -607,7 +607,7 @@ if ($action === 'backup_download') {
     if (empty($_SESSION['saylo_admin'])) err('Unauthorized', 401);
     $fname = basename($_GET['file'] ?? $body['file'] ?? '');
     if (!$fname || !preg_match('/^backup_\d{8}_\d{6}\.json$/', $fname)) err('Invalid filename');
-    $path = __DIR__ . '/backups/' . $fname;
+    $path = dirname(__DIR__) . '/storage/backups/' . $fname;
     if (!file_exists($path)) err('File not found');
     $data = json_decode(file_get_contents($path), true);
     ok($data);
