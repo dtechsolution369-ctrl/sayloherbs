@@ -39,6 +39,27 @@ class SettingsService
         $stmt->execute([$key, $value]);
     }
 
+    /**
+     * Fetch multiple settings keys in a single query.
+     *
+     * @param string[] $keys
+     * @return array<string, string>
+     */
+    public function getMany(array $keys): array
+    {
+        if (empty($keys)) {
+            return [];
+        }
+        $placeholders = implode(', ', array_fill(0, count($keys), '?'));
+        $stmt = $this->db->prepare("SELECT `key`, `value` FROM saylo_settings WHERE `key` IN ({$placeholders})");
+        $stmt->execute(array_values($keys));
+        $result = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $result[(string) $row['key']] = (string) ($row['value'] ?? '');
+        }
+        return $result;
+    }
+
     /** @return array<mixed> */
     public function getJson(string $key, array $default = []): array
     {

@@ -70,6 +70,13 @@ function applyHeroBanners(hb) {
         var img = document.createElement('img');
         img.src = url;
         img.alt = 'Banner ' + (i + 1);
+        img.decoding = 'async';
+        if (i === 0) {
+          img.loading = 'eager';
+          img.fetchPriority = 'high';
+        } else {
+          img.loading = 'lazy';
+        }
         img.style.cssText = 'width:100%;height:auto;display:block;';
         s.appendChild(img);
         customTrack.appendChild(s);

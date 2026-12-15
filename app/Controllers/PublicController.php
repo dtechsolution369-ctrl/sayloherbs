@@ -30,18 +30,29 @@ class PublicController
     {
         Response::requireMethod('GET');
 
-        $ann = $this->settings->getJson('announcement', []);
-        $wa = $this->settings->get('wa_number', '919822966574') ?? '919822966574';
-        $brand = $this->settings->get('brand_name', 'Saylo Herbs India') ?? 'Saylo Herbs India';
-        $tag = $this->settings->get('tagline', 'Health With Nature') ?? 'Health With Nature';
-        $yt = $this->settings->get('yt_url', '') ?? '';
-        $fb = $this->settings->get('fb_url', '') ?? '';
-        $ig = $this->settings->get('ig_url', '') ?? '';
-        $tw = $this->settings->get('tw_url', '') ?? '';
-        $email = $this->settings->get('email', '') ?? '';
-        $logo = $this->settings->get('logo_url', '') ?? '';
-        $hero = $this->settings->getJson('hero_banners', []);
-        $ytVideos = $this->settings->getJson('yt_videos', []);
+        // Fetch all public settings in 1 query (instead of 11 separate round trips)
+        $rawSettings = $this->settings->getMany([
+            'announcement', 'wa_number', 'brand_name', 'tagline',
+            'yt_url', 'fb_url', 'ig_url', 'tw_url', 'email',
+            'logo_url', 'hero_banners', 'yt_videos',
+        ]);
+        $decodeJson = static function (string $raw): array {
+            $d = json_decode($raw, true);
+            return is_array($d) ? $d : [];
+        };
+
+        $ann = $decodeJson($rawSettings['announcement'] ?? '{}');
+        $wa = $rawSettings['wa_number'] ?? '919822966574';
+        $brand = $rawSettings['brand_name'] ?? 'Saylo Herbs India';
+        $tag = $rawSettings['tagline'] ?? 'Health With Nature';
+        $yt = $rawSettings['yt_url'] ?? '';
+        $fb = $rawSettings['fb_url'] ?? '';
+        $ig = $rawSettings['ig_url'] ?? '';
+        $tw = $rawSettings['tw_url'] ?? '';
+        $email = $rawSettings['email'] ?? '';
+        $logo = $rawSettings['logo_url'] ?? '';
+        $hero = $decodeJson($rawSettings['hero_banners'] ?? '{}');
+        $ytVideos = $decodeJson($rawSettings['yt_videos'] ?? '[]');
 
         $prods = $this->db->query(
             "SELECT id, name, cat, price, mrp, icon, main_img, description, about,
@@ -57,10 +68,11 @@ class PublicController
         }
         unset($p);
 
+        // utf8mb4_unicode_ci is case-insensitive, so omitting LOWER() allows index usage on (status, created_at)
         $rawReviews = $this->db->query(
             "SELECT id, product_id, name, rating, review, status, created_at
              FROM saylo_reviews
-             WHERE LOWER(status) = 'approved'
+             WHERE status = 'approved'
              ORDER BY created_at DESC
              LIMIT 20"
         )->fetchAll(PDO::FETCH_ASSOC);
@@ -81,7 +93,7 @@ class PublicController
         $testis = $this->db->query(
             "SELECT id, name, city, video_url, text, stars, status, created_at
              FROM saylo_testimonials
-             WHERE LOWER(status) IN ('active', 'approved')
+             WHERE status IN ('active', 'approved')
              ORDER BY created_at DESC
              LIMIT 10"
         )->fetchAll(PDO::FETCH_ASSOC);

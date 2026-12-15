@@ -15,8 +15,13 @@
 - [x] Provisioned isolated `sayloherbs_test` + restricted `saylo_test` user, verified 9/9 table schemas and fail-closed `SAYLO_REQUIRED_DB` guard, ran `tests/authenticated_e2e_test.php` (**83/83 passing**), ran authenticated admin browser QA on port `8001`, fixed `#backupPageLastInfo` display on `#pg-backup` and removed internal key names from backup API metadata.
 - [x] Re-verified `tests/run_tests.php` (**79/79 passing**), 20/20 PHP lint, 10/10 JS syntax, and confirmed `sayloherbs_local`, `public/images/`, and `storage/backups/` remained unchanged.
 
+- [x] Phase 7: Full baseline performance & SHA-256 asset audit, 56 non-destructive WebP candidates via Pillow (`26.17 → 0.83 MB` homepage, **−96.8%**), batched `SettingsService::getMany()` (`14 → 4` SQL queries), removed `LOWER(status)` wrapper, `EXPLAIN` + rollback verified on `sayloherbs_test`, `defer`/eager-hero/lazy-below-fold/passive-scroll, **161/161** original image checksums verified unchanged, **83/83** E2E + **79/79** regression passing, added `PERFORMANCE_AUDIT.md`, `IMAGE_OPTIMIZATION.md`, `DATABASE_MIGRATION_PLAN.md`.
+
 ## Pending (Next Batches / Requiring Approval)
 
+- [ ] Approve switching active image paths to verified WebP candidates (`public/assets/images/optimized/`), plus reviewing the 105 unreferenced files (`152.26 MB`) and 83 duplicate copies (`128.83 MB`) before archiving.
+- [ ] Approve migrating the 39 product detail banners from `products_data.json` / legacy `products.banners_json` into `saylo_products.banners`.
+- [ ] Approve applying recommended additive indexes from `DATABASE_MIGRATION_PLAN.md` to `sayloherbs_local` / production (and optional `saylo_reviews.product_id` type reconciliation).
 - [ ] Verify `public/images/.htaccess` and `public/.htaccess` rules under real Apache / Hostinger staging.
 - [x] Verified zero credentials in `public/saylo_admin.html` and extracted admin JS, and removed `/public/saylo_admin.html` from `.gitignore`.
 - [ ] Decide on duplicate DB tables (`products` vs `saylo_products`, `orders` vs `saylo_orders`) — approval required before any drop/merge.

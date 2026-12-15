@@ -28,7 +28,8 @@
    $env:SAYLO_TEST_LEGACY_PASS = '<temporary-test-password>'
    php tests\authenticated_e2e_test.php
    ```
-   **Latest result:** **83/83 passed, 0 failed** (verified against isolated `sayloherbs_test` on `127.0.0.1:8001` with `SAYLO_REQUIRED_DB=sayloherbs_test` and isolated `storage/test_runtime/` paths).
+   **Latest result:** **83/83 passed, 0 failed** (re-verified in Phase 7 against isolated `sayloherbs_test` on `127.0.0.1:8001` with `SAYLO_REQUIRED_DB=sayloherbs_test` and isolated `storage/test_runtime/` paths).
+   Phase 7 also verified: `161/161` original image SHA-256 checksums unchanged, `EXPLAIN` + `DROP INDEX` rollback of 6 proposed additive indexes on `sayloherbs_test`, and `56/56` WebP candidates decoded cleanly with Pillow 13.0.0.
    Also verified authenticated admin browser QA across login, session persistence on reload, product create/edit/MRP/delegated button, order search, customers, enquiries, reviews, testimonials, social links persistence, hero banner persistence, backup creation (`201`), sidebar logout, topbar logout, and browser Back button after logout (`0` console errors, `0` failed requests).
 
 > **Apache Note:** Built-in PHP server ignores `.htaccess`; `public/images/.htaccess` execution blocks must be verified on Apache/Hostinger staging.

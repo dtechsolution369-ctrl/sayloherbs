@@ -62,6 +62,7 @@ debug_*.html
 # Restructured private files
 /config/saylo_config.php
 /storage/
+/public/assets/images/optimized/
 /public/images/test_*.jpg
 /public/images/test_*.jpeg
 /public/images/test_*.png

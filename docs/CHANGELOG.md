@@ -2,6 +2,14 @@
 
 ## [Unreleased — Branch `modernize/phase4-5`] — 2026-12-15
 
+### Phase 7 — Database Architecture, Asset Optimization & Performance — 2026-12-15
+- Audited all 161 image files (`246.80 MB`, `105` unreferenced/`152.26 MB`, `24` SHA-256 duplicate groups/`128.83 MB` wasted) and generated 56 non-destructive WebP candidates in `public/assets/images/optimized/` (gitignored): all 56 `94.54 → 4.03 MB` (**−95.7%**), homepage 17 images `26.17 → 0.83 MB` (**−96.8%**), loader logo `937 → 5 KB` (**−99.4%**). All `161/161` original checksums verified untouched.
+- Added `SettingsService::getMany()` and refactored `PublicController::publicData()` from 14 to 4 SQL queries (−71.4% DB round trips) while keeping the exact JSON response contract.
+- Removed `LOWER(status)` wrappers on `saylo_reviews` and `saylo_testimonials` queries so `utf8mb4_unicode_ci` comparisons can utilize composite indexes.
+- Verified `EXPLAIN` before/after and clean `DROP INDEX` rollback of 6 additive indexes strictly on `sayloherbs_test` (`sayloherbs_local` untouched).
+- Added `defer` on all 5 storefront scripts, `loading="eager" fetchpriority="high" decoding="async"` on primary hero banner, `loading="lazy" decoding="async"` + explicit dimensions on below-the-fold images, `width="80" height="80"` on loader logo, and `{ passive: true }` on scroll listener.
+- Added `docs/PERFORMANCE_AUDIT.md`, `docs/IMAGE_OPTIMIZATION.md`, and `docs/DATABASE_MIGRATION_PLAN.md`; updated `.gitignore` to exclude `/public/assets/images/optimized/`.
+
 ### Authenticated E2E QA & Backup UI Polish — 2026-12-15
 - Verified `sayloherbs_test` schema (`9/9` tables match `schema.sql`, all `InnoDB`) and executed full `tests/authenticated_e2e_test.php` (**83/83 passing**) plus authenticated admin browser QA on isolated port `8001`.
 - Fixed `#backupPageLastInfo` display on `#pg-backup` (previously `updateLastBackupInfo()` only updated `#lastBackupInfo` inside `#pg-settings`) and added created filename to toast notification.

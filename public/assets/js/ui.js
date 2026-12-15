@@ -95,7 +95,7 @@ function renderYtVideos() {
     var desc = v.desc || v.description || '';
     var thumb = safeAssetUrl(v.thumb) || ('https://img.youtube.com/vi/' + id + '/hqdefault.jpg');
     return '<div class="yt-card" onclick="playYT(\'' + id + '\')">'
-      + '<img class="yt-thumb" src="' + escapeHtml(thumb) + '" alt="' + escapeHtml(title) + '">'
+      + '<img class="yt-thumb" src="' + escapeHtml(thumb) + '" alt="' + escapeHtml(title) + '" width="240" height="135" loading="lazy" decoding="async">'
       + '<div class="yt-play"><svg viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg></div>'
       + '<div class="yt-info"><div class="yt-name">' + escapeHtml(title) + '</div>'
       + (desc ? '<div class="yt-desc">' + escapeHtml(desc) + '</div>' : '')
@@ -173,7 +173,7 @@ function renderTestimonials(list) {
     var ytId = getYtId(t.video_url || t.youtube_id || t.video_link || '');
 
     var thumbInner = ytId
-      ? '<img src="https://img.youtube.com/vi/' + ytId + '/hqdefault.jpg" alt="' + escapeHtml(name) + '" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:0;">' + PLAY_BTN
+      ? '<img src="https://img.youtube.com/vi/' + ytId + '/hqdefault.jpg" alt="' + escapeHtml(name) + '" width="178" height="120" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:0;">' + PLAY_BTN
       : '<div class="tc-av">' + AV_SVG + '</div>' + PLAY_BTN;
 
     var starsHtml = '';
@@ -540,7 +540,7 @@ function initScrollEffects() {
   window.addEventListener('scroll', function () {
     var btn = document.getElementById('bttBtn');
     if (btn) btn.classList.toggle('show', window.scrollY > 400);
-  });
+  }, { passive: true });
 
   if ('IntersectionObserver' in window) {
     var ro = new IntersectionObserver(function (es) {

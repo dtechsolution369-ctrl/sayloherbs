@@ -46,7 +46,7 @@ Browser (Storefront / Admin)
 - `Helpers/Logger.php` — Structured JSONL logger writing to `storage/logs/app.log` with automatic secret-key redaction.
 - `Helpers/Response.php` — Security headers, strict origin-allowlisted CORS, JSON `ok()`/`err()`, method enforcement, sanitization/URL/YouTube validators.
 - `Middleware/Auth.php` — Hardened session cookie (`HttpOnly`, `SameSite=Lax`, `Secure` on HTTPS, `use_strict_mode`), idle/absolute timeouts, session ID regeneration, CSRF tokens, hashed-IP login rate limiting.
-- `Services/SettingsService.php` — `saylo_settings` accessors + `password_verify()` with seamless legacy plaintext-to-hash upgrade on login.
+- `Services/SettingsService.php` — `saylo_settings` accessors including batched `getMany()` (collapses 11 settings queries into 1 on `public_data`) + `password_verify()` with seamless legacy plaintext-to-hash upgrade on login.
 - `Services/UploadService.php` — Strict MIME (`finfo`), `getimagesize()`, allowlisted extension mapping, random filenames, traversal checks.
 - `Services/BackupService.php` — Private-storage JSON backups, retention limit (10), `MAIL_ENABLED=false` guard, excludes `admin_password`/`backup_email` from exports and preserves them across restore, pre-flight table/column validation, atomic InnoDB transactional restore preserving string primary keys.
 

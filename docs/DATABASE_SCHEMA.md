@@ -42,4 +42,6 @@ All **14/14** active products currently have identical `price` and `mrp` values 
 - `saylo_reviews`: Previously `saylo_api.php` referenced non-existent `customer_name`, `location`, `product`, `stars`, `review_text`. Fixed in `PublicController`/`AdminController` (exposes compatible aliases). However, `saylo_reviews.product_id` is `INT`, incompatible with `saylo_products.id` (`VARCHAR(50)`); no foreign key exists.
 - No foreign keys exist across any table in the database.
 - `saylo_products.main_img` and `saylo_products.banners` use `LONGTEXT`; `VARCHAR(500)` suffices for URLs once legacy base64 support is fully retired.
-- See [001_proposed_schema_improvements.sql](../database/migrations/001_proposed_schema_improvements.sql) for proposed additive columns and indexes (**not executed** pending approval).
+- See [001_proposed_schema_improvements.sql](../database/migrations/001_proposed_schema_improvements.sql) for proposed additive columns and indexes (**not executed** on `sayloherbs_local`; `EXPLAIN` + rollback verified on `sayloherbs_test`).
+- See [DATABASE_MIGRATION_PLAN.md](DATABASE_MIGRATION_PLAN.md) for full before/after `EXPLAIN` evidence, MariaDB compatibility, and rollback plan.
+- `saylo_products.banners` is currently empty on all 14 rows in MySQL, whereas 39 product banner PNGs are referenced in `storage/data/products_data.json` and legacy `products.banners_json`.
