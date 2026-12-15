@@ -37,30 +37,34 @@
         }
         renderProductsFromData(d);
         applySiteSettings(d);
-        if (d && d.ok && d.data && d.data.hero_banners) {
-          applyHeroBanners(d.data.hero_banners);
-          try { localStorage.setItem('saylo_hero_banners', JSON.stringify(d.data.hero_banners)); } catch (e) {}
+        if (d && d.ok && d.data) {
+          if (d.data.hero_banners) {
+            applyHeroBanners(d.data.hero_banners);
+            try { localStorage.setItem('saylo_hero_banners', JSON.stringify(d.data.hero_banners)); } catch (e) {}
+          }
+          if (typeof applyAnnouncement === 'function') applyAnnouncement(d.data.announcement);
+          if (typeof applyAboutUs === 'function') applyAboutUs(d.data.about);
+          if (typeof applyWAChat === 'function') applyWAChat(d.data.wa_chat);
         }
         loadYtVideos(d);
         loadTestimonials(d);
         loadReviews(d);
+        if (typeof refreshCartUI === 'function') refreshCartUI();
       })
       .catch(function () {
         loadFromLocalStorage();
         fillProductDropdowns();
         renderRevs();
+        if (typeof refreshCartUI === 'function') refreshCartUI();
       });
   }
 
   hydrateFromPublicData(false);
 
-  // Listen for cross-tab admin storage changes
+  // Sync only temporary cart across browser tabs (business data always comes from MySQL)
   window.addEventListener('storage', function (e) {
-    var adminKeys = ['saylo_products', 'saylo_about', 'saylo_wachat', 'saylo_reviews', 'saylo_ann'];
-    if (adminKeys.indexOf(e.key) !== -1) {
-      if (e.key === 'saylo_products') { hydrateFromPublicData(true); showSyncToast('🌿 Products updated!'); }
-      if (e.key === 'saylo_about' || e.key === 'saylo_wachat') { loadAdminSettings(); showSyncToast('✅ Settings updated!'); }
-      if (e.key === 'saylo_reviews') { renderRevs(); showSyncToast('⭐ Reviews updated!'); }
+    if (e.key === 'saylo_cart_v1' && typeof refreshCartUI === 'function') {
+      refreshCartUI();
     }
   });
 

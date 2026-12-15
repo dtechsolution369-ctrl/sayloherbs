@@ -2,13 +2,23 @@
 
 ## Automated Checks
 
-1. **PHP syntax lint (28 files):**
+1. **PHP syntax lint (30 files):**
    ```powershell
    Get-ChildItem -Recurse -Filter '*.php' 'app','config','public','tests','tools' | ForEach-Object { php -l $_.FullName }
    ```
-2. **JavaScript syntax lint (12 files):**
+2. **JavaScript syntax lint (13 files):**
    ```powershell
    Get-ChildItem -Recurse -Include '*.js' 'public\assets\js','tests' | ForEach-Object { node --check $_.FullName }
+   ```
+3. **Phase 8 Website-Admin Integration & Migration 005 Suite (`35/35 passed` on `sayloherbs_test`):**
+   ```powershell
+   $env:SAYLO_ENV_FILE = "$PWD\.env.test"
+   php tests\phase8_integration_test.php
+   ```
+   Verifies pre-Migration-005 honest newsletter `503` + `schema_ready: false`, review submission/pending/duplicate-`409`/moderation/exact-summary/zero-`verified`/rejection, DB-backed `save_about`/`save_wachat`/`save_yt_videos`, applying Migration 005 on `sayloherbs_test`, review `city`, server-recalculated multi-item order pricing + idempotency + `wa_url` encoding, inactive/over-qty rejections, status transitions, business & Contact enquiries, normalized-phone customer aggregation, newsletter opt-in/duplicate/token-unsubscribe/resubscribe, exact SQL `dashboard_stats` (`paid_revenue: null`), `public_data` PII isolation, `BackupService` `saylo_subscribers` round-trip, `RateLimiter` `429`, and clean Migration 005 rollback back to the canonical 9-table schema.
+4. **Shopping Cart & Rule-Based Product Guide Suite (`11/11 passed`):**
+   ```powershell
+   node tests\cart_and_guide_test.js
    ```
 3. **Original Company Logo Branding Suite (`25/25 passed`):**
    ```powershell
@@ -32,7 +42,7 @@
    php tests\phase7c_migrations_test.php
    ```
    Covers `ProductBannerService` validation/atomic writes, Migration 004 apply/idempotency/dry-run/rollback-on-sync-fail/conflict/invalid-JSON/missing-map/missing-image/mismatched-target-DB, `save_product` omitted-banner preservation, `409` silent-wipe block, pre-Migration-004 rescue from `products_data.json`, explicit `allow_clear_banners`, Migration 003 pre-mig `409` guard, `'p001'`/long-ID/legacy-numeric/`NULL`, `400` invalid/malformed/overlength, moderation, backup/restore round-trip, and 3 rollback guard queries.
-5. **Unauthenticated API, Security, Isolation & Unit Regression Suite (`79/79 passed`):**
+5. **Unauthenticated API, Security, Isolation & Unit Regression Suite (`88/88 passed`):**
    ```powershell
    php -S 127.0.0.1:8000 -t public
    php tests\run_tests.php

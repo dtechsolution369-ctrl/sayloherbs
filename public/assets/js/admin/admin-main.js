@@ -22,6 +22,7 @@ function refreshAllAdminViews() {
   renderReviews();
   renderTestimonials();
   renderEnquiries();
+  if (typeof renderSubscribers === 'function') renderSubscribers();
 }
 
 function initAdmin() {
@@ -42,7 +43,7 @@ function showPage(id, triggerEl) {
     dashboard: 'Dashboard', orders: 'Orders', customers: 'Customer Database',
     products: 'Product Manager', reviews: 'Review Manager', testimonials: 'Testimonial Manager',
     logo: 'Logo & Branding', hero: 'Hero Banners', aboutus: 'About Us', wachat: 'WhatsApp Chat',
-    announcement: 'Announcement Bar', enquiries: 'Enquiry Manager', backup: 'Backup & Restore',
+    announcement: 'Announcement Bar', enquiries: 'Enquiries & Contact', subscribers: 'Newsletter Subscribers', backup: 'Backup & Restore',
     social: 'Social Links', settings: 'Settings'
   };
   document.getElementById('pageTitle').textContent = titles[id] || id;
@@ -58,6 +59,7 @@ function showPage(id, triggerEl) {
   if (id === 'reviews') renderReviews();
   if (id === 'testimonials') renderTestimonials();
   if (id === 'enquiries') renderEnquiries();
+  if (id === 'subscribers' && typeof renderSubscribers === 'function') renderSubscribers();
   if (id === 'aboutus') loadAbout();
   if (id === 'logo') loadLogoPage();
   if (id === 'hero') loadHeroPage();

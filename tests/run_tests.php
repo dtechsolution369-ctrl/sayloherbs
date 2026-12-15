@@ -103,12 +103,12 @@ $badOrder = httpReq('POST', "{$baseUrl}/saylo_api.php?action=save_order", '{"nam
 check('save_order rejects invalid payload with 400', $badOrder['status'] === 400, "got {$badOrder['status']}");
 
 echo "\n=== 3. UNAUTHENTICATED ADMIN API PROTECTION ===\n";
-$protectedGet = ['get_products', 'get_settings', 'get_orders', 'get_enquiries', 'get_reviews', 'get_testimonials', 'dashboard_stats', 'backup_list', 'backup_download', 'get_backup_email'];
+$protectedGet = ['get_products', 'get_settings', 'get_orders', 'get_customers', 'get_enquiries', 'get_subscribers', 'get_reviews', 'get_testimonials', 'dashboard_stats', 'backup_list', 'backup_download', 'get_backup_email'];
 foreach ($protectedGet as $act) {
     $r = httpReq('GET', "{$baseUrl}/saylo_api.php?action={$act}");
     check("GET {$act} blocks unauthenticated (401)", $r['status'] === 401, "got {$r['status']}");
 }
-$protectedPost = ['upload_image', 'save_product', 'delete_product', 'save_products_file', 'save_hero_banners', 'save_logo', 'save_settings', 'save_announcement', 'delete_order', 'clear_orders', 'update_enquiry_status', 'clear_enquiries', 'save_review', 'delete_review', 'save_testimonial', 'delete_testimonial', 'backup_create', 'backup_restore', 'save_backup_email'];
+$protectedPost = ['upload_image', 'save_product', 'delete_product', 'save_products_file', 'save_hero_banners', 'save_logo', 'save_settings', 'save_announcement', 'save_about', 'save_wachat', 'save_yt_videos', 'update_order_status', 'delete_order', 'clear_orders', 'update_enquiry_status', 'delete_enquiry', 'clear_enquiries', 'update_subscriber_status', 'delete_subscriber', 'save_review', 'delete_review', 'save_testimonial', 'delete_testimonial', 'backup_create', 'backup_restore', 'save_backup_email'];
 foreach ($protectedPost as $act) {
     $r = httpReq('POST', "{$baseUrl}/saylo_api.php?action={$act}", '{}', ['Content-Type' => 'application/json']);
     check("POST {$act} blocks unauthenticated (401)", $r['status'] === 401, "got {$r['status']}");

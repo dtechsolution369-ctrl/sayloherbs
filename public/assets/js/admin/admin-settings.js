@@ -12,7 +12,7 @@ function fetchAdminSettings() {
     if (res.ok && res.data) {
       _serverSettingsCache = res.data;
       if (res.data.wa) _adminWA = String(res.data.wa);
-      if (typeof syncAdminLogos === 'function') syncAdminLogos(res.data.logo_url || '');
+      if (typeof syncAdminLogos === 'function') syncAdminLogos(res.data.resolved_logo_url || res.data.logo_url || '');
       return res.data;
     }
     return null;
@@ -102,8 +102,19 @@ var ADMIN_DEFAULT_LOGO_URL = '/images/img_1779878019_4503.png';
 function syncAdminLogos(rawUrl) {
   var active = adminSafeAssetUrl(rawUrl || '') || ADMIN_DEFAULT_LOGO_URL;
   document.querySelectorAll('img[data-admin-logo="1"]').forEach(function (el) {
+    el.removeAttribute('data-admin-logo-fallback');
     el.src = active;
   });
+}
+
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('error', function (e) {
+    var img = e.target;
+    if (!img || img.tagName !== 'IMG' || img.getAttribute('data-admin-logo') !== '1') return;
+    if (img.getAttribute('data-admin-logo-fallback') === '1') return;
+    img.setAttribute('data-admin-logo-fallback', '1');
+    img.src = ADMIN_DEFAULT_LOGO_URL;
+  }, true);
 }
 
 function loadLogoPage() {
@@ -355,57 +366,75 @@ function saveAnnouncement() {
   });
 }
 
-/* ── ABOUT US & WHATSAPP CHAT (local preview prefs) ── */
+/* ── ABOUT US & WHATSAPP CHAT (Authoritative DB-backed via saylo_settings) ── */
 function loadAbout() {
-  var ab = S('saylo_about') || {};
-  document.getElementById('ab-story1').value = ab.story1 || 'Saylo Herbs India was founded with one simple mission — to bring the healing power of pure, authentic Ayurveda to every Indian household.';
-  document.getElementById('ab-story2').value = ab.story2 || 'Every product we create bridges ancient Ayurvedic scripture with modern quality standards — GMP certified, tested, and delivered with complete trust.';
-  document.getElementById('ab-year').value = ab.year || '2013';
-  document.getElementById('ab-prods').value = ab.prods || '25+';
-  document.getElementById('ab-custs').value = ab.custs || '50K+';
-  document.getElementById('ab-dealers').value = ab.dealers || '250+';
-  document.getElementById('ab-b1').value = ab.b1 || 'GMP Certified Manufacturing';
-  document.getElementById('ab-b2').value = ab.b2 || 'FDA Licensed Products';
-  document.getElementById('ab-b3').value = ab.b3 || '100% Natural Ayurvedic Formula';
-  document.getElementById('ab-b4').value = ab.b4 || '20,000+ Happy Customers';
+  fetchAdminSettings().then(function (s) {
+    var ab = (s && s.about_us && typeof s.about_us === 'object') ? s.about_us : {};
+    document.getElementById('ab-story1').value = ab.story1 || 'Saylo Herbs India was founded with one mission — to bring the healing power of pure, authentic Ayurveda to every Indian household. We believe nature has the answer to most health problems.';
+    document.getElementById('ab-story2').value = ab.story2 || 'Every product bridges ancient Ayurvedic scripture with modern quality standards, crafted in GMP certified facilities with complete transparency and trust.';
+    document.getElementById('ab-year').value = ab.year || '2013';
+    document.getElementById('ab-prods').value = ab.prods || '25+';
+    document.getElementById('ab-custs').value = ab.custs || '50K+';
+    document.getElementById('ab-dealers').value = ab.dealers || '250+';
+    document.getElementById('ab-b1').value = ab.b1 || 'GMP Certified Manufacturing';
+    document.getElementById('ab-b2').value = ab.b2 || 'FDA Licensed Products';
+    document.getElementById('ab-b3').value = ab.b3 || 'Trusted Ayurveda Pure Herbal Formula';
+    document.getElementById('ab-b4').value = ab.b4 || '20,000+ Happy Families';
+  });
 }
 function saveAbout() {
-  W('saylo_about', {
-    story1: document.getElementById('ab-story1').value,
-    story2: document.getElementById('ab-story2').value,
-    year: document.getElementById('ab-year').value,
-    prods: document.getElementById('ab-prods').value,
-    custs: document.getElementById('ab-custs').value,
-    dealers: document.getElementById('ab-dealers').value,
-    b1: document.getElementById('ab-b1').value,
-    b2: document.getElementById('ab-b2').value,
-    b3: document.getElementById('ab-b3').value,
-    b4: document.getElementById('ab-b4').value
+  var payload = {
+    story1: document.getElementById('ab-story1').value.trim(),
+    story2: document.getElementById('ab-story2').value.trim(),
+    year: document.getElementById('ab-year').value.trim(),
+    prods: document.getElementById('ab-prods').value.trim(),
+    custs: document.getElementById('ab-custs').value.trim(),
+    dealers: document.getElementById('ab-dealers').value.trim(),
+    b1: document.getElementById('ab-b1').value.trim(),
+    b2: document.getElementById('ab-b2').value.trim(),
+    b3: document.getElementById('ab-b3').value.trim(),
+    b4: document.getElementById('ab-b4').value.trim()
+  };
+  adminApi('save_about', payload, 'POST').then(function (res) {
+    if (res.ok) toast('✅ About Us saved to database!');
+    else toast('⚠️ ' + (res.error || 'Failed to save About Us'));
   });
-  toast('✅ About Us draft saved locally');
 }
 
 function loadWAChat() {
-  var wc = S('saylo_wachat') || {};
-  document.getElementById('wc-name-inp').value = wc.name || 'Saylo Herbs Support';
-  document.getElementById('wc-status-inp').value = wc.status || 'Online';
-  document.getElementById('wc-msg-inp').value = wc.msg || 'Namaste! Aapka swagat hai Saylo Herbs mein.';
-  document.getElementById('wc-q1-inp').value = wc.q1 || 'Product info chahiye';
-  document.getElementById('wc-q2-inp').value = wc.q2 || 'Order karna hai';
-  document.getElementById('wc-q3-inp').value = wc.q3 || 'Kaunsa product lu apni problem ke liye?';
-  document.getElementById('wc-q4-inp').value = wc.q4 || 'Delivery info chahiye';
+  fetchAdminSettings().then(function (s) {
+    var wc = (s && s.wa_chat && typeof s.wa_chat === 'object') ? s.wa_chat : {};
+    var setVal = function (id, fallback, val) {
+      var el = document.getElementById(id);
+      if (el) el.value = val || fallback;
+    };
+    setVal('wac-name', 'Saylo Herbs Support', wc.name);
+    setVal('wac-status', 'Online', wc.status);
+    setVal('wac-msg', 'Namaste! Aapka swagat hai Saylo Herbs mein.', wc.msg);
+    setVal('wac-q1', 'Product info chahiye', wc.q1);
+    setVal('wac-q2', 'Order karna hai', wc.q2);
+    setVal('wac-q3', 'Kaunsa product lu apni problem ke liye?', wc.q3);
+    setVal('wac-q4', 'Delivery info chahiye', wc.q4);
+  });
 }
 function saveWAChat() {
-  W('saylo_wachat', {
-    name: document.getElementById('wc-name-inp').value,
-    status: document.getElementById('wc-status-inp').value,
-    msg: document.getElementById('wc-msg-inp').value,
-    q1: document.getElementById('wc-q1-inp').value,
-    q2: document.getElementById('wc-q2-inp').value,
-    q3: document.getElementById('wc-q3-inp').value,
-    q4: document.getElementById('wc-q4-inp').value
+  var getVal = function (id) {
+    var el = document.getElementById(id);
+    return el ? el.value.trim() : '';
+  };
+  var payload = {
+    name: getVal('wac-name'),
+    status: getVal('wac-status'),
+    msg: getVal('wac-msg'),
+    q1: getVal('wac-q1'),
+    q2: getVal('wac-q2'),
+    q3: getVal('wac-q3'),
+    q4: getVal('wac-q4')
+  };
+  adminApi('save_wachat', payload, 'POST').then(function (res) {
+    if (res.ok) toast('✅ WhatsApp chat settings saved to database!');
+    else toast('⚠️ ' + (res.error || 'Failed to save WhatsApp chat settings'));
   });
-  toast('✅ WhatsApp chat settings saved locally');
 }
 
 /* ── BACKUP & RESTORE (Server-side validated, transactional) ── */

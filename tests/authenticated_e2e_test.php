@@ -25,6 +25,7 @@ require_once dirname(__DIR__) . '/config/database.php';
 
 use App\Helpers\Env;
 use App\Services\BackupService;
+use App\Services\SchemaInspector;
 use App\Services\SettingsService;
 
 $configuredDb = Env::get('DB_NAME') ?? '';
@@ -163,6 +164,9 @@ function dbSnapshot(PDO $db): array
 {
     $snap = [];
     foreach (BackupService::ALLOWED_TABLES as $tbl) {
+        if (!SchemaInspector::hasTable($db, $tbl)) {
+            continue;
+        }
         $rows = $db->query("SELECT * FROM `{$tbl}`")->fetchAll(PDO::FETCH_ASSOC);
         usort($rows, static fn (array $a, array $b): int => strcmp(json_encode($a), json_encode($b)));
         $snap[$tbl] = [
@@ -176,6 +180,9 @@ function dbSnapshot(PDO $db): array
 echo "=== 0. SEED CLEAN DISPOSABLE sayloherbs_test FIXTURES ===\n";
 $settings = new SettingsService($db, $config);
 foreach (BackupService::ALLOWED_TABLES as $tbl) {
+    if (!SchemaInspector::hasTable($db, $tbl)) {
+        continue;
+    }
     $db->exec("DELETE FROM `{$tbl}`");
 }
 // Seed legacy plaintext password directly in sayloherbs_test to test in-place migration
@@ -287,12 +294,17 @@ check('Settings password minimum length enforced', $client->json('POST', "{$base
 // Announcement
 check('Announcement saved', $client->json('POST', "{$baseUrl}/saylo_api.php?action=save_announcement", ['text' => 'Test Offer', 'color' => '#1B4332', 'enabled' => true])['status'] === 200);
 
-// Orders (public POST -> admin search -> delete)
+// Orders (public POST -> server price calc -> admin search -> delete)
+$badOrd = $client->json('POST', "{$baseUrl}/saylo_api.php?action=save_order", [
+    'name' => 'Test Buyer', 'phone' => '9876543210', 'product' => 'Nonexistent Oil', 'qty' => '2 Pieces', 'city' => 'Pune', 'address' => '12 MG Road',
+], false);
+check('Public order rejects nonexistent product (400)', $badOrd['status'] === 400);
+
 $ord = $client->json('POST', "{$baseUrl}/saylo_api.php?action=save_order", [
-    'name' => 'Test Buyer', 'phone' => '9876543210', 'product' => 'Test Oil', 'qty' => '2 Pieces', 'city' => 'Pune', 'address' => '12 MG Road', 'note' => 'Leave at gate',
+    'name' => 'Test Buyer', 'phone' => '9876543210', 'product_id' => 'test-str-01', 'qty' => 2, 'price' => 0.01, 'total' => 0.01, 'city' => 'Pune', 'address' => '12 MG Road', 'note' => 'Leave at gate',
 ], false);
 $ordId = (int) ($ord['json']['data']['id'] ?? 0);
-check('Public order saved against real schema (201)', $ord['status'] === 201 && $ordId > 0);
+check('Public order saved against real schema with server price calc (201)', $ord['status'] === 201 && $ordId > 0 && (float) ($ord['json']['data']['total'] ?? 0) === 498.0);
 $getOrd = $client->json('GET', "{$baseUrl}/saylo_api.php?action=get_orders&search=9876543210", null, false);
 check('Admin order search finds inserted order', $getOrd['status'] === 200 && count($getOrd['json']['data'] ?? []) === 1);
 

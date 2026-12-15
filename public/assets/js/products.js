@@ -112,19 +112,21 @@ function fillProductDropdowns() {
   if (!prods || !prods.length) return;
   var rvSel = document.getElementById('rvProd');
   if (rvSel) {
-    rvSel.innerHTML = '<option value="">Select Product (optional)</option>'
+    rvSel.innerHTML = '<option value="">General review (no specific product)</option>'
       + prods.map(function (p) {
+        var pid = escapeHtml(p.id || '');
         var name = escapeHtml(p.name);
-        return '<option value="' + name + '">' + name + '</option>';
+        return '<option value="' + pid + '">' + name + '</option>';
       }).join('');
   }
   var oSel = document.getElementById('oProd');
   if (oSel) {
     oSel.innerHTML = '<option value="">-- Select a Product --</option>'
       + prods.map(function (p) {
+        var pid = escapeHtml(p.id || '');
         var name = escapeHtml(p.name);
         var price = escapeHtml(p.price);
-        return '<option value="' + name + '">' + name + ' — ' + price + '</option>';
+        return '<option value="' + pid + '">' + name + ' — ' + price + '</option>';
       }).join('');
   }
 }
@@ -142,12 +144,17 @@ function buildProdsFromAdmin(adminProds) {
       var ingsRaw = p.ings || p.ingredients || '';
       var howRaw = p.how || p.how_to_use || '';
       var benRaw = p.benefits || '';
+      var priceNum = Math.max(0, parseFloat(p.price) || 0);
+      var mrpNum = Math.max(0, parseFloat(p.mrp) || 0);
       return {
+        id: String(p.id || ('p' + i)),
         idx: i,
         cat: p.cat || 'Hair Care',
         name: p.name || 'Product',
-        price: 'Rs.' + (p.price || 0),
-        mrp: p.mrp ? 'Rs.' + p.mrp : '',
+        priceNum: priceNum,
+        mrpNum: mrpNum,
+        price: 'Rs.' + priceNum,
+        mrp: mrpNum > 0 ? ('Rs.' + mrpNum) : '',
         off: p.off || '',
         desc: p.desc || p.description || '',
         about: p.about || '',
@@ -157,10 +164,18 @@ function buildProdsFromAdmin(adminProds) {
         ingr: Array.isArray(ingsRaw) ? ingsRaw : (ingsRaw ? String(ingsRaw).split(',').map(function (s) { return s.trim(); }).filter(Boolean) : []),
         howto: Array.isArray(howRaw) ? howRaw : (howRaw ? String(howRaw).split('\n').filter(Boolean) : []),
         reviews: [],
-        rating: p.rating || '4.8',
+        rating: p.rating || '',
         banners: parsedBanners
       };
     });
+}
+
+function getApprovedReviewsForProduct(productId) {
+  if (!productId || typeof _dbReviews === 'undefined' || !Array.isArray(_dbReviews)) return [];
+  var targetId = String(productId);
+  return _dbReviews.filter(function (r) {
+    return r && r.product_id && String(r.product_id) === targetId;
+  });
 }
 
 function parseDisplayMoney(val) {
@@ -213,6 +228,14 @@ function renderGrid(displayProds) {
     var validOff = getValidDiscountBadge(p);
     var offBadge = validOff ? '<div class="pc-off">' + escapeHtml(validOff) + '</div>' : '';
     var mrpHtml = p.mrp ? '<div class="pc-mrp">' + escapeHtml(p.mrp) + '</div>' : '';
+    var prodRevs = getApprovedReviewsForProduct(p.id);
+    var starsRowHtml = '';
+    if (prodRevs.length > 0) {
+      var avgProd = (prodRevs.reduce(function (s, r) { return s + (parseInt(r.stars, 10) || 5); }, 0) / prodRevs.length);
+      starsRowHtml = '<div class="pc-stars">' + makeStars(Math.round(avgProd)) + '<span class="pc-rating">' + avgProd.toFixed(1) + ' (' + prodRevs.length + ')</span></div>';
+    } else {
+      starsRowHtml = '<div class="pc-stars pc-stars-empty"><span class="pc-rating">No reviews yet</span></div>';
+    }
     return '<div class="pc-wrap" data-cat="' + escapeHtml(catKey) + '" id="pfw' + i + '" role="button" tabindex="0" aria-label="View details for ' + escapeHtml(p.name) + '" onclick="openPanel(' + i + ', this)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openPanel(' + i + ', this);}">'
       + '<div class="pc-inner">'
       + '<div class="pc-front pc">'
@@ -227,12 +250,12 @@ function renderGrid(displayProds) {
       + '<div class="pc-cat">' + escapeHtml(p.cat) + '</div>'
       + '<div class="pc-name">' + escapeHtml(p.name) + '</div>'
       + (p.desc ? '<div class="pc-desc">' + escapeHtml(p.desc) + '</div>' : '')
-      + '<div class="pc-stars">' + makeStars(5) + '<span class="pc-rating">' + escapeHtml(p.rating || '4.8') + '</span></div>'
+      + starsRowHtml
       + '<div class="pc-bot">'
       + '<div class="pc-prices"><div class="pc-price">' + escapeHtml(p.price) + '</div>' + mrpHtml + '</div>'
       + '<div class="pc-actions">'
       + '<button class="pc-share" onclick="event.stopPropagation();shareCardProduct(' + i + ')" title="Share"><svg viewBox="0 0 24 24" style="width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button>'
-      + '<button class="pc-add" onclick="event.stopPropagation();openOrder()" title="Buy Now"><svg viewBox="0 0 20 20"><path d="M2 2h2l.4 2M4.4 4h13l-1.5 7H6L4.4 4zM8 16a1.5 1.5 0 103 0 1.5 1.5 0 00-3 0zm7 0a1.5 1.5 0 103 0 1.5 1.5 0 00-3 0z"/></svg></button>'
+      + '<button class="pc-add" onclick="event.stopPropagation();addToCartByIndex(' + i + ')" title="Add to Cart" aria-label="Add ' + escapeHtml(p.name) + ' to cart"><svg viewBox="0 0 20 20"><path d="M2 2h2l.4 2M4.4 4h13l-1.5 7H6L4.4 4zM8 16a1.5 1.5 0 103 0 1.5 1.5 0 00-3 0zm7 0a1.5 1.5 0 103 0 1.5 1.5 0 00-3 0z"/></svg></button>'
       + '</div>'
       + '</div>'
       + '</div>'
@@ -475,12 +498,24 @@ function openPanel(i, triggerEl) {
     + (p.howto || []).map(function (s) { return '<li>' + escapeHtml(s) + '</li>'; }).join('')
     + '</ol>';
 
-  document.getElementById('spc-reviews').innerHTML = (p.reviews || []).map(function (r) {
-    var starCount = Math.max(0, Math.min(5, parseInt(r.stars, 10) || 5));
-    return '<div class="sp-rv-card"><div class="sp-rv-top"><span class="sp-rv-name">' + escapeHtml(r.n)
-      + '</span><div class="sp-rv-stars">' + Array(starCount).fill('<svg viewBox="0 0 20 20"><path d="M10 2l2 5h5l-4 3 1.5 5L10 13l-4.5 2L7 10 3 7h5z"/></svg>').join('')
-      + '</div></div><div class="sp-rv-text">"' + escapeHtml(r.t) + '"</div></div>';
-  }).join('');
+  var prodRevs = getApprovedReviewsForProduct(p.id);
+  var rvEl = document.getElementById('spc-reviews');
+  if (rvEl) {
+    if (!prodRevs.length) {
+      rvEl.innerHTML = '<div class="sp-rv-empty">No approved reviews for this product yet. Share your experience in the Reviews section below.</div>';
+    } else {
+      rvEl.innerHTML = prodRevs.map(function (r) {
+        var starCount = Math.max(1, Math.min(5, parseInt(r.stars, 10) || 5));
+        return '<div class="sp-rv-card"><div class="sp-rv-top"><span class="sp-rv-name">' + escapeHtml(r.name)
+          + '</span><div class="sp-rv-stars">' + Array(starCount).fill('<svg viewBox="0 0 20 20"><path d="M10 2l2 5h5l-4 3 1.5 5L10 13l-4.5 2L7 10 3 7h5z"/></svg>').join('')
+          + '</div></div>'
+          + (r.city ? '<div class="sp-rv-city">' + escapeHtml(r.city) + '</div>' : '')
+          + '<div class="sp-rv-text">"' + escapeHtml(r.text) + '"</div>'
+          + (r.time ? '<div class="sp-rv-time">' + escapeHtml(r.time) + '</div>' : '')
+          + '</div>';
+      }).join('');
+    }
+  }
 
   var firstTab = document.querySelector('.sp-tab[data-tab="overview"]') || document.querySelector('.sp-tab');
   spTab(firstTab, 'overview');
@@ -528,6 +563,8 @@ document.addEventListener('keydown', function (ev) {
   if (ev.key === 'Escape') {
     var panel = document.getElementById('sidePanel');
     if (panel && panel.classList.contains('on')) closePanel();
+    var cart = document.getElementById('cartDrawer');
+    if (cart && cart.classList.contains('on') && typeof closeCart === 'function') closeCart();
   } else if ((ev.key === 'Enter' || ev.key === ' ') && ev.target && ev.target.classList && ev.target.classList.contains('sp-tab')) {
     var tabId = ev.target.getAttribute('data-tab');
     if (tabId) {

@@ -36,6 +36,7 @@
 </div>
 
 <!-- ===== OFFER STRIP ===== -->
+<div id="offerStripCustom" class="offer-strip-custom" style="display:none;"></div>
 <div class="offer-strip">
   <div class="os-track" id="osTrack">
     <div class="os-item"><span class="os-ico">🌿</span> Trusted Ayurveda <span class="os-dot"></span></div>
@@ -91,8 +92,12 @@
       <a href="#footer">Contact</a>
     </nav>
     <div class="hdr-btns">
-      <button onclick="manualSync()" title="Admin se sync karo" style="display:none;align-items:center;gap:5px;background:var(--gl);color:var(--g3);border:1.5px solid var(--g5);padding:6px 12px;border-radius:50px;font-size:.68rem;font-weight:700;cursor:pointer;font-family:Poppins,sans-serif;transition:all .3s;" id="syncBtn">
+      <button onclick="manualSync()" title="Refresh latest catalog and settings" style="display:none;align-items:center;gap:5px;background:var(--gl);color:var(--g3);border:1.5px solid var(--g5);padding:6px 12px;border-radius:50px;font-size:.68rem;font-weight:700;cursor:pointer;font-family:Poppins,sans-serif;transition:all .3s;" id="syncBtn">
         🔄 Sync
+      </button>
+      <button type="button" class="hdr-cart-btn" id="cartBtn" onclick="openCart()" aria-label="Open shopping cart">
+        <svg viewBox="0 0 20 20"><path d="M2 2h2l.4 2M4.4 4h13l-1.5 7H6L4.4 4zM8 16a1.5 1.5 0 103 0 1.5 1.5 0 00-3 0zm7 0a1.5 1.5 0 103 0 1.5 1.5 0 00-3 0z" fill="currentColor"/></svg>
+        <span class="hdr-cart-cnt" id="cartCount" style="display:none;"></span>
       </button>
       <a href="https://wa.me/919822966574" class="hdr-wa">
         <svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 2C6.477 2 2 6.477 2 12c0 1.99.576 3.845 1.573 5.408L2.1 21.94l4.672-1.452A9.956 9.956 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2z"/></svg>
@@ -305,8 +310,8 @@
   </div>
   <button class="sp-share-btn" onclick="shareProduct()" id="spShareBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>Share on WhatsApp</button>
   <div class="sp-cta">
-    <button class="sp-wa-btn" onclick="openOrder()"><svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51h-.57c-.2 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413z" fill="white"/></svg>WhatsApp Order</button>
-    <button class="sp-buy-btn" onclick="openOrder()"><svg viewBox="0 0 20 20"><path d="M2 2h2l.4 2M4.4 4h13l-1.5 7H6L4.4 4zM8 16a1.5 1.5 0 103 0 1.5 1.5 0 00-3 0zm7 0a1.5 1.5 0 103 0 1.5 1.5 0 00-3 0z" fill="white"/></svg>Buy Now</button>
+    <button class="sp-cart-btn" id="spAddCartBtn" onclick="addCurrentPanelProductToCart()"><svg viewBox="0 0 20 20"><path d="M2 2h2l.4 2M4.4 4h13l-1.5 7H6L4.4 4zM8 16a1.5 1.5 0 103 0 1.5 1.5 0 00-3 0zm7 0a1.5 1.5 0 103 0 1.5 1.5 0 00-3 0z" fill="currentColor"/></svg>Add to Cart</button>
+    <button class="sp-buy-btn" onclick="openOrder({fromPanel:true})"><svg viewBox="0 0 20 20"><path d="M2 2h2l.4 2M4.4 4h13l-1.5 7H6L4.4 4zM8 16a1.5 1.5 0 103 0 1.5 1.5 0 00-3 0zm7 0a1.5 1.5 0 103 0 1.5 1.5 0 00-3 0z" fill="white"/></svg>Order Now</button>
   </div>
 </div>
 
@@ -356,17 +361,17 @@
     <div class="ai-box">
       <div class="ai-head">
         <div class="ai-orb"><svg viewBox="0 0 24 24"><path d="M12 2C6.477 2 2 6.477 2 12c0 5.523 4.477 10 10 10s10-4.477 10-10c0-5.523-4.477-10-10-10zm1 17v-2h-2v2h2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z" fill="white"/></svg></div>
-        <div class="ai-head-txt"><h3>AI Health Assistant</h3><p>Apni problem batao — hum sahi product suggest karenge</p></div>
+        <div class="ai-head-txt"><h3>Product Guide</h3><p>Rule-based helper matching active catalog products (not medical advice)</p></div>
       </div>
       <div class="ai-chips">
         <div class="ai-chip" onclick="aiQuery(this,'hair fall baal girna')">Hair Fall</div>
         <div class="ai-chip" onclick="aiQuery(this,'knee joint pain ghutna dard')">Knee Pain</div>
         <div class="ai-chip" onclick="aiQuery(this,'digestion acidity pet dard')">Digestion</div>
         <div class="ai-chip" onclick="aiQuery(this,'cough khansi sardi')">Cough</div>
-        <div class="ai-chip" onclick="aiQuery(this,'skin glow face dull')">Skin Glow</div>
-        <div class="ai-chip" onclick="aiQuery(this,'skin problem khaj itching khujli')">Skin Care</div>
+        <div class="ai-chip" onclick="aiQuery(this,'cold inhaler nasal headache')">Cold &amp; Inhaler</div>
+        <div class="ai-chip" onclick="aiQuery(this,'skin problem khaj itching khujli')">Khaj / Itching</div>
         <div class="ai-chip" onclick="aiQuery(this,'back pain muscles body ache')">Body Pain</div>
-        <div class="ai-chip" onclick="aiQuery(this,'teeth cavity toothache daant')">Teeth Care</div>
+        <div class="ai-chip" onclick="aiQuery(this,'teeth toothache gum oral daant')">Oral Care</div>
       </div>
       <div class="ai-input-row">
         <input class="ai-in" id="aiIn" placeholder="Type your problem... (e.g. baal bahut girte hain)" onkeydown="if(event.key==='Enter')aiAsk()">
@@ -392,22 +397,22 @@
         <div class="ab-brand">Saylo Herbs India</div>
         <span class="ab-tag">Health With Nature Since 2013</span>
         <div class="ab-stats">
-          <div class="abs-item" style="background:rgba(255,255,255,.1);border-radius:14px;border:1px solid rgba(255,255,255,.15);margin:4px;"><div class="abs-num">2013</div><div class="abs-lbl">Founded</div></div>
-          <div class="abs-item" style="background:rgba(255,255,255,.1);border-radius:14px;border:1px solid rgba(255,255,255,.15);margin:4px;"><div class="abs-num">25+</div><div class="abs-lbl">Products</div></div>
-          <div class="abs-item" style="background:rgba(255,255,255,.1);border-radius:14px;border:1px solid rgba(255,255,255,.15);margin:4px;"><div class="abs-num">50K+</div><div class="abs-lbl">Customers</div></div>
-          <div class="abs-item" style="background:rgba(255,255,255,.1);border-radius:14px;border:1px solid rgba(255,255,255,.15);margin:4px;"><div class="abs-num">250+</div><div class="abs-lbl">Dealers</div></div>
+          <div class="abs-item" style="background:rgba(255,255,255,.1);border-radius:14px;border:1px solid rgba(255,255,255,.15);margin:4px;"><div class="abs-num" id="abYear">2013</div><div class="abs-lbl">Founded</div></div>
+          <div class="abs-item" style="background:rgba(255,255,255,.1);border-radius:14px;border:1px solid rgba(255,255,255,.15);margin:4px;"><div class="abs-num" id="abProds">25+</div><div class="abs-lbl">Products</div></div>
+          <div class="abs-item" style="background:rgba(255,255,255,.1);border-radius:14px;border:1px solid rgba(255,255,255,.15);margin:4px;"><div class="abs-num" id="abCusts">50K+</div><div class="abs-lbl">Customers</div></div>
+          <div class="abs-item" style="background:rgba(255,255,255,.1);border-radius:14px;border:1px solid rgba(255,255,255,.15);margin:4px;"><div class="abs-num" id="abDealers">250+</div><div class="abs-lbl">Dealers</div></div>
         </div>
       </div>
       <div class="ab-txt">
         <span class="at-eye">Our Story</span>
         <h3>Rooted in Ancient Wisdom, Built for Modern India</h3>
-        <p>Saylo Herbs India was founded with one mission — to bring the healing power of pure, authentic Ayurveda to every Indian household. We believe nature has the answer to most health problems.</p>
-        <p>Every product bridges ancient Ayurvedic scripture with modern quality standards, crafted in GMP certified facilities with complete transparency and trust.</p>
+        <p id="abStory1">Saylo Herbs India was founded with one mission — to bring the healing power of pure, authentic Ayurveda to every Indian household. We believe nature has the answer to most health problems.</p>
+        <p id="abStory2">Every product bridges ancient Ayurvedic scripture with modern quality standards, crafted in GMP certified facilities with complete transparency and trust.</p>
         <div class="ab-badges">
-          <div class="abb"><div class="abb-ico g"><svg viewBox="0 0 24 24"><path d="M12 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 14.4l-4.8 2.5.9-5.4L4.2 7.7l5.4-.8z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></div><div class="abb-txt">GMP Certified<br>Manufacturing</div></div>
-          <div class="abb"><div class="abb-ico o"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6-3a9 9 0 11-18 0 9 9 0 0118 0z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></div><div class="abb-txt">FDA Licensed<br>Products</div></div>
-          <div class="abb"><div class="abb-ico g"><svg viewBox="0 0 24 24"><path d="M12 2C8 2 5 5 5 9c0 3 1.5 5.5 4 7v5h6v-5c2.5-1.5 4-4 4-7 0-4-3-7-7-7z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></div><div class="abb-txt">Trusted Ayurveda<br>Pure Herbal Formula</div></div>
-          <div class="abb"><div class="abb-ico o"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zm8-2v6m3-3h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="abb-txt">20,000+ Happy<br>Families</div></div>
+          <div class="abb"><div class="abb-ico g"><svg viewBox="0 0 24 24"><path d="M12 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 14.4l-4.8 2.5.9-5.4L4.2 7.7l5.4-.8z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></div><div class="abb-txt" id="abB1">GMP Certified Manufacturing</div></div>
+          <div class="abb"><div class="abb-ico o"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6-3a9 9 0 11-18 0 9 9 0 0118 0z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></div><div class="abb-txt" id="abB2">FDA Licensed Products</div></div>
+          <div class="abb"><div class="abb-ico g"><svg viewBox="0 0 24 24"><path d="M12 2C8 2 5 5 5 9c0 3 1.5 5.5 4 7v5h6v-5c2.5-1.5 4-4 4-7 0-4-3-7-7-7z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></div><div class="abb-txt" id="abB3">Trusted Ayurveda Pure Herbal Formula</div></div>
+          <div class="abb"><div class="abb-ico o"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zm8-2v6m3-3h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="abb-txt" id="abB4">20,000+ Happy Families</div></div>
         </div>
       </div>
     </div>
@@ -423,24 +428,25 @@
     <div class="rev-layout">
       <div>
         <div class="rat-summary">
-          <div class="rs-big"><div class="rs-num" id="avgRat">4.9</div><div class="rs-stars"><svg viewBox="0 0 20 20"><path d="M10 2l2 5h5l-4 3 1.5 5L10 13l-4.5 2L7 10 3 7h5z"/></svg><svg viewBox="0 0 20 20"><path d="M10 2l2 5h5l-4 3 1.5 5L10 13l-4.5 2L7 10 3 7h5z"/></svg><svg viewBox="0 0 20 20"><path d="M10 2l2 5h5l-4 3 1.5 5L10 13l-4.5 2L7 10 3 7h5z"/></svg><svg viewBox="0 0 20 20"><path d="M10 2l2 5h5l-4 3 1.5 5L10 13l-4.5 2L7 10 3 7h5z"/></svg><svg viewBox="0 0 20 20"><path d="M10 2l2 5h5l-4 3 1.5 5L10 13l-4.5 2L7 10 3 7h5z"/></svg></div><div class="rs-cnt" id="rvTotalCount">250+ Reviews</div></div>
+          <div class="rs-big"><div class="rs-num" id="avgRat">—</div><div class="rs-stars"><svg viewBox="0 0 20 20"><path d="M10 2l2 5h5l-4 3 1.5 5L10 13l-4.5 2L7 10 3 7h5z"/></svg><svg viewBox="0 0 20 20"><path d="M10 2l2 5h5l-4 3 1.5 5L10 13l-4.5 2L7 10 3 7h5z"/></svg><svg viewBox="0 0 20 20"><path d="M10 2l2 5h5l-4 3 1.5 5L10 13l-4.5 2L7 10 3 7h5z"/></svg><svg viewBox="0 0 20 20"><path d="M10 2l2 5h5l-4 3 1.5 5L10 13l-4.5 2L7 10 3 7h5z"/></svg><svg viewBox="0 0 20 20"><path d="M10 2l2 5h5l-4 3 1.5 5L10 13l-4.5 2L7 10 3 7h5z"/></svg></div><div class="rs-cnt" id="rvTotalCount">0 Reviews</div></div>
           <div class="rs-bars" id="rsBars">
-            <div class="rs-br"><span class="rs-bl">5</span><div class="rs-bt"><div class="rs-bf" style="width:85%"></div></div><span class="rs-bp">85%</span></div>
-            <div class="rs-br"><span class="rs-bl">4</span><div class="rs-bt"><div class="rs-bf" style="width:10%"></div></div><span class="rs-bp">10%</span></div>
-            <div class="rs-br"><span class="rs-bl">3</span><div class="rs-bt"><div class="rs-bf" style="width:3%"></div></div><span class="rs-bp">3%</span></div>
-            <div class="rs-br"><span class="rs-bl">2</span><div class="rs-bt"><div class="rs-bf" style="width:1%"></div></div><span class="rs-bp">1%</span></div>
-            <div class="rs-br"><span class="rs-bl">1</span><div class="rs-bt"><div class="rs-bf" style="width:1%"></div></div><span class="rs-bp">1%</span></div>
+            <div class="rs-br"><span class="rs-bl">5</span><div class="rs-bt"><div class="rs-bf" style="width:0%"></div></div><span class="rs-bp">0%</span></div>
+            <div class="rs-br"><span class="rs-bl">4</span><div class="rs-bt"><div class="rs-bf" style="width:0%"></div></div><span class="rs-bp">0%</span></div>
+            <div class="rs-br"><span class="rs-bl">3</span><div class="rs-bt"><div class="rs-bf" style="width:0%"></div></div><span class="rs-bp">0%</span></div>
+            <div class="rs-br"><span class="rs-bl">2</span><div class="rs-bt"><div class="rs-bf" style="width:0%"></div></div><span class="rs-bp">0%</span></div>
+            <div class="rs-br"><span class="rs-bl">1</span><div class="rs-bt"><div class="rs-bf" style="width:0%"></div></div><span class="rs-bp">0%</span></div>
           </div>
         </div>
         <div style="margin-top:16px;" class="rv-list" id="rvList"></div>
       </div>
       <div class="wr-card">
-        <div class="wr-hd"><div class="wr-hd-ico"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="wr-hd-txt"><h4>Write Your Review</h4><p>Apna experience share karein</p></div></div>
+        <div class="wr-hd"><div class="wr-hd-ico"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="wr-hd-txt"><h4>Write Your Review</h4><p>Reviews appear after admin moderation</p></div></div>
         <div style="text-align:center;margin-bottom:12px;"><div style="font-size:.65rem;font-weight:700;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:7px;">Your Rating *</div><div class="star-pick" id="starPick"><span class="sp-s" onclick="pickStar(1)">&#11088;</span><span class="sp-s" onclick="pickStar(2)">&#11088;</span><span class="sp-s" onclick="pickStar(3)">&#11088;</span><span class="sp-s" onclick="pickStar(4)">&#11088;</span><span class="sp-s" onclick="pickStar(5)">&#11088;</span></div></div>
-        <div class="wr-row"><input class="wr-in" id="rvName" placeholder="Your Name *"><input class="wr-in" id="rvCity" placeholder="City / State"></div>
-        <select class="wr-sel" id="rvProd" style="margin-bottom:9px;"><option value="">Select Product (optional)</option></select>
-        <textarea class="wr-ta" id="rvTxt" placeholder="Apna experience yahan likhein..."></textarea>
-        <button class="wr-sub" onclick="submitRev()"><svg viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Submit Your Review</button>
+        <div class="wr-row"><input class="wr-in" id="rvName" placeholder="Your Name *" maxlength="150"><input class="wr-in" id="rvCity" placeholder="City / State (optional)" maxlength="100"></div>
+        <select class="wr-sel" id="rvProd" style="margin-bottom:9px;"><option value="">General review (no specific product)</option></select>
+        <textarea class="wr-ta" id="rvTxt" placeholder="Share your experience (min 15 characters)..." maxlength="2000"></textarea>
+        <div id="rvMsg" class="form-status" style="display:none;"></div>
+        <button class="wr-sub" id="rvSubmitBtn" onclick="submitRev()"><svg viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Submit Your Review</button>
       </div>
     </div>
   </div>
@@ -456,17 +462,17 @@
       <div class="bc g">
         <div class="bc-ico"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 3a4 4 0 110 8 4 4 0 010-8zm7 5l2 2 4-4" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
         <div><div class="bc-ttl">Distributorship Enquiry</div><div class="bc-desc">Join our distribution network and grow your business with trusted products.</div><button class="bc-btn" onclick="toggleBF('bf1',this)">Enquire Now <svg viewBox="0 0 20 20"><path d="M14 9l-4 4-4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
-        <div class="bc-form" id="bf1"><div class="bc-fg"><input class="bc-in" id="bf1n" placeholder="Full Name *"><input class="bc-in" id="bf1p" placeholder="Mobile *" type="tel"></div><input class="bc-in" id="bf1c" placeholder="City *" style="width:100%;margin-bottom:6px;"><input class="bc-in" id="bf1m" placeholder="Message..." style="width:100%;margin-bottom:9px;"><button class="bc-wa" onclick="sendBF('bf1','Distributorship')">Send on WhatsApp</button></div></div>
+        <div class="bc-form" id="bf1"><div class="bc-fg"><input class="bc-in" id="bf1n" placeholder="Full Name *"><input class="bc-in" id="bf1p" placeholder="Mobile *" type="tel"></div><input class="bc-in" id="bf1b" placeholder="Business Name (optional)" style="width:100%;margin-bottom:6px;"><div class="bc-fg"><input class="bc-in" id="bf1c" placeholder="City *"><input class="bc-in" id="bf1e" placeholder="Email (optional)" type="email"></div><input class="bc-in" id="bf1m" placeholder="Message..." style="width:100%;margin-bottom:9px;"><div id="bf1Status" class="form-status" style="display:none;"></div><div id="bf1WaLink" style="display:none;margin-bottom:8px;"></div><button class="bc-wa" id="bf1Btn" onclick="sendBF('bf1','Distributorship')">Submit Enquiry</button></div></div>
       </div>
       <div class="bc o">
         <div class="bc-ico"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" fill="none" stroke="white" stroke-width="1.8"/><path d="M9 22V12h6v10" fill="none" stroke="white" stroke-width="1.8"/></svg></div>
         <div><div class="bc-ttl">Franchise Opportunity</div><div class="bc-desc">Be part of our growing Ayurvedic brand and serve your community with pride.</div><button class="bc-btn" onclick="toggleBF('bf2',this)">Apply Now <svg viewBox="0 0 20 20"><path d="M14 9l-4 4-4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
-        <div class="bc-form" id="bf2"><div class="bc-fg"><input class="bc-in" id="bf2n" placeholder="Full Name *"><input class="bc-in" id="bf2p" placeholder="Mobile *" type="tel"></div><input class="bc-in" id="bf2c" placeholder="City *" style="width:100%;margin-bottom:6px;"><input class="bc-in" id="bf2m" placeholder="Investment budget..." style="width:100%;margin-bottom:9px;"><button class="bc-wa" onclick="sendBF('bf2','Franchise')">Send on WhatsApp</button></div></div>
+        <div class="bc-form" id="bf2"><div class="bc-fg"><input class="bc-in" id="bf2n" placeholder="Full Name *"><input class="bc-in" id="bf2p" placeholder="Mobile *" type="tel"></div><input class="bc-in" id="bf2b" placeholder="Business Name (optional)" style="width:100%;margin-bottom:6px;"><div class="bc-fg"><input class="bc-in" id="bf2c" placeholder="City *"><input class="bc-in" id="bf2e" placeholder="Email (optional)" type="email"></div><input class="bc-in" id="bf2m" placeholder="Investment budget..." style="width:100%;margin-bottom:9px;"><div id="bf2Status" class="form-status" style="display:none;"></div><div id="bf2WaLink" style="display:none;margin-bottom:8px;"></div><button class="bc-wa" id="bf2Btn" onclick="sendBF('bf2','Franchise')">Submit Enquiry</button></div></div>
       </div>
       <div class="bc l">
         <div class="bc-ico"><svg viewBox="0 0 24 24"><path d="M20 7H4a2 2 0 00-2 2v10a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2z" fill="none" stroke="#2D6A4F" stroke-width="1.8"/><path d="M16 3H8v4h8z" fill="none" stroke="#2D6A4F" stroke-width="1.8"/></svg></div>
         <div><div class="bc-ttl" style="color:var(--g);">Wholesale Orders</div><div class="bc-desc" style="color:var(--muted);opacity:1;">Best deals on bulk orders for retailers, shops and business owners.</div><button class="bc-btn lt" onclick="toggleBF('bf3',this)">Order Now <svg viewBox="0 0 20 20"><path d="M14 9l-4 4-4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
-        <div class="bc-form" id="bf3"><div class="bc-fg"><input class="bc-in lt" id="bf3n" placeholder="Full Name *"><input class="bc-in lt" id="bf3p" placeholder="Mobile *" type="tel"></div><input class="bc-in lt" id="bf3c" placeholder="City *" style="width:100%;margin-bottom:6px;"><input class="bc-in lt" id="bf3m" placeholder="Products &amp; quantity needed..." style="width:100%;margin-bottom:9px;"><button class="bc-wa dk" onclick="sendBF('bf3','Wholesale')">Send on WhatsApp</button></div></div>
+        <div class="bc-form" id="bf3"><div class="bc-fg"><input class="bc-in lt" id="bf3n" placeholder="Full Name *"><input class="bc-in lt" id="bf3p" placeholder="Mobile *" type="tel"></div><input class="bc-in lt" id="bf3b" placeholder="Business Name (optional)" style="width:100%;margin-bottom:6px;"><div class="bc-fg"><input class="bc-in lt" id="bf3c" placeholder="City *"><input class="bc-in lt" id="bf3e" placeholder="Email (optional)" type="email"></div><input class="bc-in lt" id="bf3m" placeholder="Products &amp; quantity needed..." style="width:100%;margin-bottom:9px;"><div id="bf3Status" class="form-status" style="display:none;"></div><div id="bf3WaLink" style="display:none;margin-bottom:8px;"></div><button class="bc-wa dk" id="bf3Btn" onclick="sendBF('bf3','Wholesale')">Submit Enquiry</button></div></div>
       </div>
     </div>
   </div>
@@ -493,6 +499,28 @@
   </div>
 </div>
 
+<!-- ===== CONTACT FORM ===== -->
+<section id="contactSection" class="rv">
+  <div class="wrap">
+    <div class="ct-card">
+      <div class="ct-head">
+        <span class="s-eye">Contact Us</span>
+        <h2 class="s-ttl">Send Us a Message</h2>
+        <p class="s-sub">Have a question about our products or orders? Leave a message and our team will review it in the admin portal.</p>
+      </div>
+      <div class="ct-grid">
+        <input class="wr-in" id="ctName" placeholder="Full Name *" maxlength="200">
+        <input class="wr-in" id="ctPhone" type="tel" placeholder="Mobile Number (10 digits)" maxlength="15">
+        <input class="wr-in" id="ctEmail" type="email" placeholder="Email Address" maxlength="255">
+        <input class="wr-in" id="ctSubject" placeholder="Subject (optional)" maxlength="200">
+      </div>
+      <textarea class="wr-ta" id="ctMsg" placeholder="Write your message *" maxlength="1500" style="margin-top:9px;"></textarea>
+      <div id="ctStatus" class="form-status" style="display:none;"></div>
+      <button type="button" class="wr-sub" id="ctBtn" onclick="sendContact()">Send Message</button>
+    </div>
+  </div>
+</section>
+
 <!-- ===== NEWSLETTER ===== -->
 <section id="nl" class="rv">
   <div class="wrap">
@@ -500,7 +528,9 @@
       <div class="nl-ico"><svg viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" fill="none" stroke="#2D6A4F" stroke-width="1.8"/><polyline points="22,6 12,13 2,6" fill="none" stroke="#2D6A4F" stroke-width="1.8"/></svg></div>
       <h3 class="nl-ttl">Stay Updated with Health &amp; Wellness Tips</h3>
       <p class="nl-sub">Subscribe for exclusive offers, Ayurvedic health tips and new product launches.</p>
-      <div class="nl-row"><input class="nl-in" id="nlEmail" type="email" placeholder="Enter your email address"><button class="nl-btn" onclick="subNL()">Subscribe</button></div>
+      <div class="nl-row"><input class="nl-in" id="nlEmail" type="email" placeholder="Enter your email address"><button class="nl-btn" id="nlBtn" onclick="subNL()">Subscribe</button></div>
+      <label class="nl-consent"><input type="checkbox" id="nlConsent"> I agree to receive updates and product news from Saylo Herbs India.</label>
+      <div id="nlMsg" class="form-status" style="display:none;max-width:460px;margin:10px auto 0;"></div>
     </div>
   </div>
 </section>
@@ -568,13 +598,13 @@
     <div class="wc-body">
       <div class="wc-bubble">
         <div class="wc-bubble-name">&#x1F33F; Saylo Herbs India</div>
-        <div class="wc-bubble-txt">Namaste! &#x1F64F; Aapka swagat hai Saylo Herbs mein.<br><br>Kaise madad kar sakte hain aapki aaj?</div>
+        <div class="wc-bubble-txt" id="wc-msg-el">Namaste! &#x1F64F; Aapka swagat hai Saylo Herbs mein.<br><br>Kaise madad kar sakte hain aapki aaj?</div>
       </div>
       <div class="wc-quick">
-        <button class="wc-q" onclick="wcMsg('Mujhe products ke baare mein jaankari chahiye')"><span class="wc-q-ico">&#x1F33F;</span>Product info chahiye</button>
-        <button class="wc-q" onclick="wcMsg('Order karna hai, please help karo')"><span class="wc-q-ico">&#x1F6D2;</span>Order karna hai</button>
-        <button class="wc-q" onclick="wcMsg('Mere health problem ke liye kaunsa product sahi rahega?')"><span class="wc-q-ico">&#x2753;</span>Kaunsa product lu apni problem ke liye?</button>
-        <button class="wc-q" onclick="wcMsg('Delivery ke baare mein poochna tha')"><span class="wc-q-ico">&#x1F69A;</span>Delivery info chahiye</button>
+        <button class="wc-q" onclick="wcMsg('Mujhe products ke baare mein jaankari chahiye')"><span class="wc-q-ico">&#x1F33F;</span><span id="wc-q1-el">Product info chahiye</span></button>
+        <button class="wc-q" onclick="wcMsg('Order karna hai, please help karo')"><span class="wc-q-ico">&#x1F6D2;</span><span id="wc-q2-el">Order karna hai</span></button>
+        <button class="wc-q" onclick="wcMsg('Mere health problem ke liye kaunsa product sahi rahega?')"><span class="wc-q-ico">&#x2753;</span><span id="wc-q3-el">Kaunsa product lu apni problem ke liye?</span></button>
+        <button class="wc-q" onclick="wcMsg('Delivery ke baare mein poochna tha')"><span class="wc-q-ico">&#x1F69A;</span><span id="wc-q4-el">Delivery info chahiye</span></button>
       </div>
       <div class="wc-input-row">
         <input class="wc-inp" id="wcInput" placeholder="Type your message..." onkeydown="if(event.key==='Enter')wcSend()">
@@ -599,19 +629,46 @@
   </a>
 </div>
 
+<!-- ===== SHOPPING CART DRAWER ===== -->
+<div class="cart-dim" id="cartDim" onclick="closeCart()"></div>
+<aside class="cart-drawer" id="cartDrawer" aria-label="Shopping cart">
+  <div class="cart-head">
+    <h3>🛒 Your Cart</h3>
+    <button type="button" class="o-x" onclick="closeCart()" aria-label="Close cart">&#x2715;</button>
+  </div>
+  <div id="cartWarn" class="form-status is-warn" style="display:none;margin:10px 14px 0;">Some items are no longer available. Please remove them before checkout.</div>
+  <div class="cart-items" id="cartItems"></div>
+  <div class="cart-foot">
+    <div class="cart-sub-row"><span>Estimated Subtotal</span><strong id="cartSubtotal">Rs.0</strong></div>
+    <p class="cart-note">Final prices are verified by the server at checkout. No online payment is collected on this site.</p>
+    <div class="cart-foot-btns">
+      <button type="button" class="cart-clear-btn" id="cartClearBtn" onclick="clearCart()">Clear</button>
+      <button type="button" class="o-wa-btn" id="cartCheckoutBtn" onclick="checkoutFromCart()" style="margin:0;">Proceed to Checkout</button>
+    </div>
+  </div>
+</aside>
+
 <!-- ===== ORDER MODAL ===== -->
 <div class="o-dim" id="oDim" onclick="closeOrder()"></div>
 <div class="o-sheet" id="oSheet">
-  <div class="o-hd"><div class="o-drag"></div><button class="o-x" onclick="closeOrder()">&#x2715;</button><div class="o-ttl">Place Your Order</div><div class="o-sub">Fill details &mdash; confirm on WhatsApp in 30 mins</div></div>
+  <div class="o-hd"><div class="o-drag"></div><button class="o-x" onclick="closeOrder()">&#x2715;</button><div class="o-ttl">Place Your Order</div><div class="o-sub">Saved to our order desk — confirm on WhatsApp</div></div>
   <div class="o-body">
-    <div class="o-rw"><div class="o-row"><div><label class="o-lbl">Full Name *</label><input class="o-in" id="oName" placeholder="Ramesh Patil"></div><div><label class="o-lbl">Mobile *</label><input class="o-in" id="oPhone" type="tel" placeholder="9876543210" maxlength="10"></div></div></div>
-    <label class="o-lbl">Select Product *</label>
-    <select class="o-sel" id="oProd" style="margin-bottom:11px;"><option value="">-- Select a Product --</option></select>
-    <div class="o-rw"><div class="o-row"><div><label class="o-lbl">Quantity</label><select class="o-sel" id="oQty"><option>1 Piece</option><option>2 Pieces</option><option>3 Pieces</option><option>5+ Bulk</option></select></div><div><label class="o-lbl">City *</label><input class="o-in" id="oCity" placeholder="Pune"></div></div></div>
-    <label class="o-lbl">Delivery Address *</label><input class="o-in" id="oAddr" placeholder="House No, Street, Area, Pincode...">
-    <label class="o-lbl">Special Note</label><input class="o-in" id="oNote" placeholder="Any special request...">
-    <button class="o-wa-btn" onclick="sendOrder()"><svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.2.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51h-.57c-.2 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413zM12 2C6.477 2 2 6.477 2 12c0 1.989.574 3.842 1.568 5.408L2.1 21.94l4.67-1.45A9.955 9.955 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2z" fill="white"/></svg>Send Order on WhatsApp</button>
-    <p class="o-note">Order will open in WhatsApp. Our team confirms within 30 minutes.</p>
+    <div id="oCartSummary" class="o-cart-summary" style="display:none;"></div>
+    <div class="o-rw"><div class="o-row"><div><label class="o-lbl">Full Name *</label><input class="o-in" id="oName" placeholder="Ramesh Patil" maxlength="200"></div><div><label class="o-lbl">Mobile *</label><input class="o-in" id="oPhone" type="tel" placeholder="9876543210" maxlength="15"></div></div></div>
+    <div id="oSingleSelect">
+      <label class="o-lbl">Select Product *</label>
+      <select class="o-sel" id="oProd" style="margin-bottom:11px;"><option value="">-- Select a Product --</option></select>
+      <label class="o-lbl">Quantity</label>
+      <select class="o-sel" id="oQty" style="margin-bottom:11px;"><option value="1">1 Piece</option><option value="2">2 Pieces</option><option value="3">3 Pieces</option><option value="5">5 Pieces</option><option value="10">10 Pieces</option></select>
+    </div>
+    <div class="o-rw"><div class="o-row"><div><label class="o-lbl">Email (optional)</label><input class="o-in" id="oEmail" type="email" placeholder="you@example.com" maxlength="255"></div><div><label class="o-lbl">City *</label><input class="o-in" id="oCity" placeholder="Pune" maxlength="100"></div></div></div>
+    <div class="o-rw"><div class="o-row"><div><label class="o-lbl">State (optional)</label><input class="o-in" id="oState" placeholder="Maharashtra" maxlength="100"></div><div><label class="o-lbl">Pincode (optional)</label><input class="o-in" id="oPin" placeholder="411001" maxlength="6"></div></div></div>
+    <label class="o-lbl">Delivery Address *</label><input class="o-in" id="oAddr" placeholder="House No, Street, Area..." maxlength="500">
+    <label class="o-lbl">Special Note</label><input class="o-in" id="oNote" placeholder="Any special request..." maxlength="500">
+    <div id="oMsg" class="form-status" style="display:none;"></div>
+    <div id="oWaFallback" style="display:none;margin:8px 0;"></div>
+    <button class="o-wa-btn" id="oSubmitBtn" onclick="sendOrder()">Save Order &amp; Continue on WhatsApp</button>
+    <p class="o-note">Prices are verified on our server. No online payment is collected; orders stay pending until confirmed.</p>
   </div>
 </div>
 
@@ -619,6 +676,7 @@
 <script src="assets/js/image-opt.js" defer></script>
 <script src="assets/js/banners.js" defer></script>
 <script src="assets/js/products.js" defer></script>
+<script src="assets/js/cart.js" defer></script>
 <script src="assets/js/ui.js" defer></script>
 <script src="assets/js/main.js" defer></script>
 </body>

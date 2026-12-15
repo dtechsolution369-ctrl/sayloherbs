@@ -25,6 +25,7 @@ class BackupService
         'saylo_orders',
         'saylo_enquiries',
         'saylo_settings',
+        'saylo_subscribers',
     ];
 
     /** Sensitive settings keys that must never be exported or overwritten via backup restore. */
@@ -61,6 +62,9 @@ class BackupService
         ];
 
         foreach (self::ALLOWED_TABLES as $tbl) {
+            if (!SchemaInspector::hasTable($this->db, $tbl)) {
+                continue;
+            }
             if ($tbl === 'saylo_settings') {
                 $placeholders = implode(', ', array_fill(0, count(self::EXCLUDED_SETTING_KEYS), '?'));
                 $stmt = $this->db->prepare("SELECT * FROM `saylo_settings` WHERE `key` NOT IN ({$placeholders})");
@@ -153,6 +157,9 @@ class BackupService
         foreach ($payload['tables'] as $tbl => $rows) {
             if (!is_string($tbl) || !in_array($tbl, self::ALLOWED_TABLES, true)) {
                 throw new RuntimeException("Disallowed table in backup: {$tbl}");
+            }
+            if ($tbl === 'saylo_subscribers' && !SchemaInspector::hasTable($this->db, $tbl)) {
+                throw new RuntimeException("Table '{$tbl}' is not present in this database (apply pending migration first).");
             }
             if (!is_array($rows)) {
                 throw new RuntimeException("Invalid row list for table {$tbl}.");

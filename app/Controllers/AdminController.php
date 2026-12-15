@@ -7,6 +7,7 @@ use App\Helpers\Logger;
 use App\Helpers\Response;
 use App\Middleware\Auth;
 use App\Services\ProductBannerService;
+use App\Services\SchemaInspector;
 use App\Services\SettingsService;
 use App\Services\UploadService;
 use PDO;
@@ -436,9 +437,12 @@ class AdminController
             'tw' => $this->settings->get('tw_url', '') ?? '',
             'email' => $this->settings->get('email', '') ?? '',
             'logo_url' => $this->settings->get('logo_url', '') ?? '',
+            'resolved_logo_url' => $this->settings->resolveLogoUrl($this->settings->get('logo_url', '')),
             'hero_banners' => $this->settings->getJson('hero_banners', []),
             'yt_videos' => $this->settings->getJson('yt_videos', []),
             'announcement' => $this->settings->getJson('announcement', []),
+            'about_us' => $this->settings->getJson('about_us', []),
+            'wa_chat' => $this->settings->getJson('wa_chat', []),
         ]);
     }
 
@@ -527,7 +531,80 @@ class AdminController
         Response::ok(['saved' => true]);
     }
 
-    // ─────────── ORDERS ───────────
+    /** @param array<string, mixed> $body */
+    public function saveAbout(array $body): never
+    {
+        Response::requireMethod('POST');
+        $this->auth->requireAdminCsrf($body);
+
+        $clean = [
+            'story1' => Response::cleanString($body['story1'] ?? '', 600),
+            'story2' => Response::cleanString($body['story2'] ?? '', 600),
+            'year' => Response::cleanString($body['year'] ?? '', 20),
+            'prods' => Response::cleanString($body['prods'] ?? '', 20),
+            'custs' => Response::cleanString($body['custs'] ?? '', 30),
+            'dealers' => Response::cleanString($body['dealers'] ?? '', 30),
+            'b1' => Response::cleanString($body['b1'] ?? '', 100),
+            'b2' => Response::cleanString($body['b2'] ?? '', 100),
+            'b3' => Response::cleanString($body['b3'] ?? '', 100),
+            'b4' => Response::cleanString($body['b4'] ?? '', 100),
+        ];
+        $this->settings->set('about_us', (string) json_encode($clean, JSON_UNESCAPED_UNICODE));
+        Logger::info('About Us content updated');
+        Response::ok(['saved' => true, 'data' => $clean]);
+    }
+
+    /** @param array<string, mixed> $body */
+    public function saveWAChat(array $body): never
+    {
+        Response::requireMethod('POST');
+        $this->auth->requireAdminCsrf($body);
+
+        $clean = [
+            'name' => Response::cleanString($body['name'] ?? '', 100),
+            'status' => Response::cleanString($body['status'] ?? '', 80),
+            'msg' => Response::cleanString($body['msg'] ?? '', 600),
+            'q1' => Response::cleanString($body['q1'] ?? '', 200),
+            'q2' => Response::cleanString($body['q2'] ?? '', 200),
+            'q3' => Response::cleanString($body['q3'] ?? '', 200),
+            'q4' => Response::cleanString($body['q4'] ?? '', 200),
+        ];
+        $this->settings->set('wa_chat', (string) json_encode($clean, JSON_UNESCAPED_UNICODE));
+        Logger::info('WhatsApp chat settings updated');
+        Response::ok(['saved' => true, 'data' => $clean]);
+    }
+
+    /** @param array<string, mixed> $body */
+    public function saveYtVideos(array $body): never
+    {
+        Response::requireMethod('POST');
+        $this->auth->requireAdminCsrf($body);
+
+        $raw = $body['videos'] ?? null;
+        if (!is_array($raw)) {
+            Response::err('Invalid videos list.', 400);
+        }
+        $clean = [];
+        foreach (array_slice($raw, 0, 20) as $v) {
+            if (!is_array($v)) {
+                continue;
+            }
+            $ytId = Response::extractYoutubeId(Response::cleanString($v['url'] ?? $v['id'] ?? '', 300));
+            if ($ytId === '') {
+                continue;
+            }
+            $clean[] = [
+                'id' => $ytId,
+                'name' => Response::cleanString($v['name'] ?? $v['title'] ?? 'Saylo Herbs India', 150),
+                'desc' => Response::cleanString($v['desc'] ?? $v['description'] ?? '', 300),
+            ];
+        }
+        $this->settings->set('yt_videos', (string) json_encode($clean, JSON_UNESCAPED_UNICODE));
+        Logger::info('YouTube videos updated', ['count' => count($clean)]);
+        Response::ok(['saved' => true, 'count' => count($clean), 'videos' => $clean]);
+    }
+
+    // ─────────── ORDERS & CUSTOMERS ───────────
 
     public function getOrders(): never
     {
@@ -535,24 +612,173 @@ class AdminController
         $this->auth->requireAdmin();
 
         $search = Response::cleanString($_GET['search'] ?? '', 100);
+        $statusFilter = strtolower(Response::cleanString($_GET['status'] ?? '', 30));
+        $allowedStatuses = ['pending', 'confirmed', 'processing', 'shipped', 'completed', 'cancelled'];
+        $hasOrderRef = SchemaInspector::hasColumn($this->db, 'saylo_orders', 'order_ref');
+        $hasItemsJson = SchemaInspector::hasColumn($this->db, 'saylo_orders', 'items_json');
+        $hasEmail = SchemaInspector::hasColumn($this->db, 'saylo_orders', 'email');
+        $hasNotes = SchemaInspector::hasColumn($this->db, 'saylo_orders', 'notes');
+
+        $where = [];
+        $params = [];
         if ($search !== '') {
             $like = '%' . $search . '%';
-            $stmt = $this->db->prepare(
-                'SELECT * FROM saylo_orders
-                 WHERE name LIKE ? OR phone LIKE ? OR product LIKE ?
-                 ORDER BY created_at DESC LIMIT 200'
-            );
-            $stmt->execute([$like, $like, $like]);
-        } else {
-            $stmt = $this->db->query('SELECT * FROM saylo_orders ORDER BY created_at DESC LIMIT 200');
+            $clauses = ['name LIKE ?', 'phone LIKE ?', 'product LIKE ?', 'address LIKE ?'];
+            array_push($params, $like, $like, $like, $like);
+            if ($hasOrderRef) {
+                $clauses[] = 'order_ref LIKE ?';
+                $params[] = $like;
+            }
+            if ($hasEmail) {
+                $clauses[] = 'email LIKE ?';
+                $params[] = $like;
+            }
+            $where[] = '(' . implode(' OR ', $clauses) . ')';
+        }
+        if ($statusFilter !== '' && in_array($statusFilter, $allowedStatuses, true)) {
+            $where[] = 'status = ?';
+            $params[] = $statusFilter;
         }
 
-        $rows = array_map(static function (array $r): array {
-            $r['customer_name'] = $r['name'] ?? '';
+        $sql = 'SELECT * FROM saylo_orders' . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY created_at DESC LIMIT 500';
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+
+        $rows = array_map(static function (array $r) use ($hasOrderRef, $hasItemsJson, $hasEmail, $hasNotes): array {
+            $r['customer_name'] = (string) ($r['name'] ?? '');
+            $r['order_ref'] = ($hasOrderRef && !empty($r['order_ref'])) ? (string) $r['order_ref'] : ('SH-' . ($r['id'] ?? '0'));
+            $r['email'] = $hasEmail ? (string) ($r['email'] ?? '') : '';
+            $r['notes'] = $hasNotes ? (string) ($r['notes'] ?? '') : '';
+            $items = [];
+            if ($hasItemsJson && !empty($r['items_json'])) {
+                $dec = json_decode((string) $r['items_json'], true);
+                if (is_array($dec)) {
+                    $items = $dec;
+                }
+            }
+            $r['items'] = $items;
             return $r;
         }, $stmt->fetchAll(PDO::FETCH_ASSOC));
 
         Response::ok($rows);
+    }
+
+    /** @param array<string, mixed> $body */
+    public function updateOrderStatus(array $body): never
+    {
+        Response::requireMethod('POST');
+        $this->auth->requireAdminCsrf($body);
+
+        $id = (int) ($body['id'] ?? 0);
+        $status = strtolower(Response::cleanString($body['status'] ?? '', 30));
+        $allowed = ['pending', 'confirmed', 'processing', 'shipped', 'completed', 'cancelled'];
+        if ($id <= 0 || !in_array($status, $allowed, true)) {
+            Response::err('Valid order ID and status are required.', 400);
+        }
+
+        $stmt = $this->db->prepare('UPDATE saylo_orders SET status = ? WHERE id = ?');
+        $stmt->execute([$status, $id]);
+        if ($stmt->rowCount() === 0) {
+            $chk = $this->db->prepare('SELECT status FROM saylo_orders WHERE id = ? LIMIT 1');
+            $chk->execute([$id]);
+            if ($chk->fetchColumn() === false) {
+                Response::err('Order not found.', 404);
+            }
+        }
+        Logger::info('Order status updated', ['order_id' => $id, 'status' => $status]);
+        Response::ok(['id' => $id, 'status' => $status]);
+    }
+
+    public function getCustomers(): never
+    {
+        Response::requireMethod('GET');
+        $this->auth->requireAdmin();
+
+        $search = strtolower(Response::cleanString($_GET['search'] ?? '', 100));
+        $hasOrderRef = SchemaInspector::hasColumn($this->db, 'saylo_orders', 'order_ref');
+        $hasEmail = SchemaInspector::hasColumn($this->db, 'saylo_orders', 'email');
+        $emailSel = $hasEmail ? ', email' : '';
+        $refSel = $hasOrderRef ? ', order_ref' : '';
+
+        $rows = $this->db->query(
+            "SELECT id, name, phone, address, product, quantity, total, status, created_at{$emailSel}{$refSel}
+             FROM saylo_orders
+             ORDER BY created_at DESC"
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $confirmedStatuses = ['confirmed', 'processing', 'shipped', 'completed'];
+        $map = [];
+        foreach ($rows as $o) {
+            $normPhone = SchemaInspector::normalizePhone((string) ($o['phone'] ?? ''));
+            if ($normPhone === '') {
+                continue;
+            }
+            $totalVal = is_numeric($o['total'] ?? null) ? (float) $o['total'] : 0.0;
+            $status = strtolower((string) ($o['status'] ?? 'pending'));
+            $createdAt = (string) ($o['created_at'] ?? '');
+            $orderRef = ($hasOrderRef && !empty($o['order_ref'])) ? (string) $o['order_ref'] : ('SH-' . ($o['id'] ?? '0'));
+
+            if (!isset($map[$normPhone])) {
+                $map[$normPhone] = [
+                    'phone' => $normPhone,
+                    'name' => (string) ($o['name'] ?? ''),
+                    'email' => $hasEmail ? (string) ($o['email'] ?? '') : '',
+                    'address' => (string) ($o['address'] ?? ''),
+                    'order_count' => 0,
+                    'confirmed_count' => 0,
+                    'total_order_value' => 0.0,
+                    'confirmed_purchase_value' => 0.0,
+                    'first_order_at' => $createdAt,
+                    'last_order_at' => $createdAt,
+                    'products' => [],
+                    'orders' => [],
+                ];
+            }
+            if ($map[$normPhone]['email'] === '' && $hasEmail && !empty($o['email'])) {
+                $map[$normPhone]['email'] = (string) $o['email'];
+            }
+            $map[$normPhone]['order_count']++;
+            if ($status !== 'cancelled') {
+                $map[$normPhone]['total_order_value'] = round($map[$normPhone]['total_order_value'] + $totalVal, 2);
+            }
+            if (in_array($status, $confirmedStatuses, true)) {
+                $map[$normPhone]['confirmed_count']++;
+                $map[$normPhone]['confirmed_purchase_value'] = round($map[$normPhone]['confirmed_purchase_value'] + $totalVal, 2);
+            }
+            if ($createdAt !== '' && ($map[$normPhone]['first_order_at'] === '' || $createdAt < $map[$normPhone]['first_order_at'])) {
+                $map[$normPhone]['first_order_at'] = $createdAt;
+            }
+            if ($createdAt !== '' && $createdAt > $map[$normPhone]['last_order_at']) {
+                $map[$normPhone]['last_order_at'] = $createdAt;
+                $map[$normPhone]['name'] = (string) ($o['name'] ?? $map[$normPhone]['name']);
+                $map[$normPhone]['address'] = (string) ($o['address'] ?? $map[$normPhone]['address']);
+            }
+            $prodName = (string) ($o['product'] ?? '');
+            if ($prodName !== '' && !in_array($prodName, $map[$normPhone]['products'], true)) {
+                $map[$normPhone]['products'][] = $prodName;
+            }
+            $map[$normPhone]['orders'][] = [
+                'id' => (int) ($o['id'] ?? 0),
+                'order_ref' => $orderRef,
+                'product' => $prodName,
+                'quantity' => (int) ($o['quantity'] ?? 1),
+                'total' => $totalVal,
+                'status' => $status,
+                'created_at' => $createdAt,
+            ];
+        }
+
+        $customers = array_values($map);
+        if ($search !== '') {
+            $customers = array_values(array_filter($customers, static function (array $c) use ($search): bool {
+                return str_contains(strtolower($c['name']), $search)
+                    || str_contains(strtolower($c['phone']), $search)
+                    || str_contains(strtolower($c['email']), $search)
+                    || str_contains(strtolower($c['address']), $search);
+            }));
+        }
+
+        Response::ok($customers);
     }
 
     /** @param array<string, mixed> $body */
@@ -588,8 +814,43 @@ class AdminController
         Response::requireMethod('GET');
         $this->auth->requireAdmin();
 
-        $rows = $this->db->query('SELECT * FROM saylo_enquiries ORDER BY created_at DESC LIMIT 200')
-            ->fetchAll(PDO::FETCH_ASSOC);
+        $search = Response::cleanString($_GET['search'] ?? '', 100);
+        $typeFilter = Response::cleanString($_GET['type'] ?? '', 50);
+        $statusFilter = strtolower(Response::cleanString($_GET['status'] ?? '', 20));
+        $hasRef = SchemaInspector::hasColumn($this->db, 'saylo_enquiries', 'enquiry_ref');
+        $hasEmail = SchemaInspector::hasColumn($this->db, 'saylo_enquiries', 'email');
+        $hasBiz = SchemaInspector::hasColumn($this->db, 'saylo_enquiries', 'business_name');
+
+        $where = [];
+        $params = [];
+        if ($search !== '') {
+            $like = '%' . $search . '%';
+            $clauses = ['name LIKE ?', 'phone LIKE ?', 'city LIKE ?', 'message LIKE ?'];
+            array_push($params, $like, $like, $like, $like);
+            if ($hasRef) { $clauses[] = 'enquiry_ref LIKE ?'; $params[] = $like; }
+            if ($hasEmail) { $clauses[] = 'email LIKE ?'; $params[] = $like; }
+            if ($hasBiz) { $clauses[] = 'business_name LIKE ?'; $params[] = $like; }
+            $where[] = '(' . implode(' OR ', $clauses) . ')';
+        }
+        if ($typeFilter !== '' && $typeFilter !== 'all') {
+            $where[] = 'type = ?';
+            $params[] = $typeFilter;
+        }
+        if ($statusFilter !== '' && in_array($statusFilter, ['new', 'contacted', 'resolved', 'closed'], true)) {
+            $where[] = 'status = ?';
+            $params[] = $statusFilter;
+        }
+
+        $sql = 'SELECT * FROM saylo_enquiries' . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY created_at DESC LIMIT 500';
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+
+        $rows = array_map(static function (array $r) use ($hasRef): array {
+            $prefix = ($r['type'] ?? '') === 'Contact' ? 'CNT-' : 'ENQ-';
+            $r['enquiry_ref'] = ($hasRef && !empty($r['enquiry_ref'])) ? (string) $r['enquiry_ref'] : ($prefix . ($r['id'] ?? '0'));
+            return $r;
+        }, $stmt->fetchAll(PDO::FETCH_ASSOC));
+
         Response::ok($rows);
     }
 
@@ -600,13 +861,28 @@ class AdminController
         $this->auth->requireAdminCsrf($body);
 
         $id = (int) ($body['id'] ?? 0);
-        $status = Response::cleanString($body['status'] ?? '', 20);
-        if ($id <= 0 || !in_array($status, ['new', 'contacted', 'closed'], true)) {
+        $status = strtolower(Response::cleanString($body['status'] ?? '', 20));
+        if ($id <= 0 || !in_array($status, ['new', 'contacted', 'resolved', 'closed'], true)) {
             Response::err('Valid enquiry ID and status required.');
         }
         $stmt = $this->db->prepare('UPDATE saylo_enquiries SET status = ? WHERE id = ?');
         $stmt->execute([$status, $id]);
-        Response::ok();
+        Response::ok(['id' => $id, 'status' => $status]);
+    }
+
+    /** @param array<string, mixed> $body */
+    public function deleteEnquiry(array $body): never
+    {
+        Response::requireMethod('POST');
+        $this->auth->requireAdminCsrf($body);
+
+        $id = (int) ($body['id'] ?? 0);
+        if ($id <= 0) {
+            Response::err('Valid enquiry ID is required.', 400);
+        }
+        $stmt = $this->db->prepare('DELETE FROM saylo_enquiries WHERE id = ?');
+        $stmt->execute([$id]);
+        Response::ok(['deleted' => $stmt->rowCount()]);
     }
 
     /** @param array<string, mixed> $body */
@@ -620,6 +896,83 @@ class AdminController
         Response::ok();
     }
 
+    // ─────────── NEWSLETTER SUBSCRIBERS ───────────
+
+    public function getSubscribers(): never
+    {
+        Response::requireMethod('GET');
+        $this->auth->requireAdmin();
+
+        if (!SchemaInspector::hasTable($this->db, 'saylo_subscribers')) {
+            Response::ok(['schema_ready' => false, 'subscribers' => [], 'total' => 0, 'subscribed_count' => 0]);
+        }
+
+        $search = Response::cleanString($_GET['search'] ?? '', 120);
+        $statusFilter = strtolower(Response::cleanString($_GET['status'] ?? '', 20));
+        $where = [];
+        $params = [];
+        if ($search !== '') {
+            $where[] = 'email LIKE ?';
+            $params[] = '%' . $search . '%';
+        }
+        if (in_array($statusFilter, ['subscribed', 'unsubscribed'], true)) {
+            $where[] = 'status = ?';
+            $params[] = $statusFilter;
+        }
+        $sql = 'SELECT id, email, status, consent, source, subscribed_at, unsubscribed_at, created_at
+                FROM saylo_subscribers'
+            . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
+            . ' ORDER BY created_at DESC LIMIT 500';
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $totalSub = (int) $this->db->query("SELECT COUNT(*) FROM saylo_subscribers WHERE status = 'subscribed'")->fetchColumn();
+        Response::ok(['schema_ready' => true, 'subscribers' => $rows, 'total' => count($rows), 'subscribed_count' => $totalSub]);
+    }
+
+    /** @param array<string, mixed> $body */
+    public function updateSubscriberStatus(array $body): never
+    {
+        Response::requireMethod('POST');
+        $this->auth->requireAdminCsrf($body);
+
+        if (!SchemaInspector::hasTable($this->db, 'saylo_subscribers')) {
+            Response::err('Newsletter storage is awaiting Migration 005 approval.', 503);
+        }
+        $id = (int) ($body['id'] ?? 0);
+        $status = strtolower(Response::cleanString($body['status'] ?? '', 20));
+        if ($id <= 0 || !in_array($status, ['subscribed', 'unsubscribed'], true)) {
+            Response::err('Valid subscriber ID and status required.', 400);
+        }
+        if ($status === 'unsubscribed') {
+            $stmt = $this->db->prepare("UPDATE saylo_subscribers SET status = 'unsubscribed', unsubscribed_at = NOW() WHERE id = ?");
+            $stmt->execute([$id]);
+        } else {
+            $stmt = $this->db->prepare("UPDATE saylo_subscribers SET status = 'subscribed', subscribed_at = NOW(), unsubscribed_at = NULL WHERE id = ?");
+            $stmt->execute([$id]);
+        }
+        Response::ok(['id' => $id, 'status' => $status]);
+    }
+
+    /** @param array<string, mixed> $body */
+    public function deleteSubscriber(array $body): never
+    {
+        Response::requireMethod('POST');
+        $this->auth->requireAdminCsrf($body);
+
+        if (!SchemaInspector::hasTable($this->db, 'saylo_subscribers')) {
+            Response::err('Newsletter storage is awaiting Migration 005 approval.', 503);
+        }
+        $id = (int) ($body['id'] ?? 0);
+        if ($id <= 0) {
+            Response::err('Valid subscriber ID is required.', 400);
+        }
+        $stmt = $this->db->prepare('DELETE FROM saylo_subscribers WHERE id = ?');
+        $stmt->execute([$id]);
+        Response::ok(['deleted' => $stmt->rowCount()]);
+    }
+
     // ─────────── REVIEWS ───────────
 
     public function getReviews(): never
@@ -627,19 +980,48 @@ class AdminController
         Response::requireMethod('GET');
         $this->auth->requireAdmin();
 
-        $rows = $this->db->query('SELECT * FROM saylo_reviews ORDER BY created_at DESC')
-            ->fetchAll(PDO::FETCH_ASSOC);
+        $search = Response::cleanString($_GET['search'] ?? '', 100);
+        $statusFilter = strtolower(Response::cleanString($_GET['status'] ?? '', 20));
+        $hasCity = SchemaInspector::hasColumn($this->db, 'saylo_reviews', 'city');
+        $citySel = $hasCity ? ', r.city' : '';
+
+        $where = [];
+        $params = [];
+        if ($statusFilter !== '' && in_array($statusFilter, ['pending', 'approved', 'rejected'], true)) {
+            $where[] = 'r.status = ?';
+            $params[] = $statusFilter;
+        }
+        if ($search !== '') {
+            $like = '%' . $search . '%';
+            $clauses = ['r.name LIKE ?', 'r.review LIKE ?', 'COALESCE(p.name, \'\') LIKE ?'];
+            array_push($params, $like, $like, $like);
+            if ($hasCity) { $clauses[] = 'COALESCE(r.city, \'\') LIKE ?'; $params[] = $like; }
+            $where[] = '(' . implode(' OR ', $clauses) . ')';
+        }
+
+        $sql = "SELECT r.id, r.product_id, r.name{$citySel}, r.rating, r.review, r.status, r.created_at,
+                       COALESCE(p.name, '') AS product_name
+                FROM saylo_reviews r
+                LEFT JOIN saylo_products p ON p.id = r.product_id"
+            . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
+            . ' ORDER BY r.created_at DESC';
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
         $mapped = array_map(static fn (array $r): array => [
-            'id' => $r['id'],
+            'id' => (int) $r['id'],
             'product_id' => $r['product_id'],
-            'name' => $r['name'],
-            'customer_name' => $r['name'],
+            'product_name' => (string) ($r['product_name'] ?? ''),
+            'name' => (string) ($r['name'] ?? ''),
+            'customer_name' => (string) ($r['name'] ?? ''),
+            'city' => $hasCity ? (string) ($r['city'] ?? '') : '',
             'rating' => (int) ($r['rating'] ?? 5),
             'stars' => (int) ($r['rating'] ?? 5),
-            'review' => $r['review'],
-            'text' => $r['review'],
-            'status' => $r['status'],
-            'created_at' => $r['created_at'],
+            'review' => (string) ($r['review'] ?? ''),
+            'text' => (string) ($r['review'] ?? ''),
+            'status' => (string) ($r['status'] ?? 'pending'),
+            'created_at' => (string) ($r['created_at'] ?? ''),
         ], $rows);
         Response::ok($mapped);
     }
@@ -652,6 +1034,7 @@ class AdminController
 
         $id = (int) ($body['id'] ?? 0);
         $name = Response::cleanString($body['name'] ?? $body['customer_name'] ?? '', 255);
+        $city = Response::cleanString($body['city'] ?? $body['loc'] ?? '', 100);
         $productId = $this->resolveReviewProductId($body['product_id'] ?? null);
         $rating = max(1, min(5, (int) ($body['stars'] ?? $body['rating'] ?? 5)));
         $reviewText = Response::cleanString($body['text'] ?? $body['review'] ?? '', 2000);
@@ -661,19 +1044,34 @@ class AdminController
             Response::err('Reviewer name is required.');
         }
 
+        $hasCity = SchemaInspector::hasColumn($this->db, 'saylo_reviews', 'city');
         if ($id > 0) {
-            $stmt = $this->db->prepare(
-                'UPDATE saylo_reviews SET product_id = ?, name = ?, rating = ?, review = ?, status = ? WHERE id = ?'
-            );
-            $stmt->execute([$productId, $name, $rating, $reviewText, $status, $id]);
+            if ($hasCity) {
+                $stmt = $this->db->prepare(
+                    'UPDATE saylo_reviews SET product_id = ?, name = ?, city = ?, rating = ?, review = ?, status = ? WHERE id = ?'
+                );
+                $stmt->execute([$productId, $name, $city !== '' ? $city : null, $rating, $reviewText, $status, $id]);
+            } else {
+                $stmt = $this->db->prepare(
+                    'UPDATE saylo_reviews SET product_id = ?, name = ?, rating = ?, review = ?, status = ? WHERE id = ?'
+                );
+                $stmt->execute([$productId, $name, $rating, $reviewText, $status, $id]);
+            }
         } else {
-            $stmt = $this->db->prepare(
-                'INSERT INTO saylo_reviews (product_id, name, rating, review, status) VALUES (?, ?, ?, ?, ?)'
-            );
-            $stmt->execute([$productId, $name, $rating, $reviewText, $status]);
+            if ($hasCity) {
+                $stmt = $this->db->prepare(
+                    'INSERT INTO saylo_reviews (product_id, name, city, rating, review, status) VALUES (?, ?, ?, ?, ?, ?)'
+                );
+                $stmt->execute([$productId, $name, $city !== '' ? $city : null, $rating, $reviewText, $status]);
+            } else {
+                $stmt = $this->db->prepare(
+                    'INSERT INTO saylo_reviews (product_id, name, rating, review, status) VALUES (?, ?, ?, ?, ?)'
+                );
+                $stmt->execute([$productId, $name, $rating, $reviewText, $status]);
+            }
             $id = (int) $this->db->lastInsertId();
         }
-        Response::ok(['id' => $id]);
+        Response::ok(['id' => $id, 'status' => $status, 'product_id' => $productId]);
     }
 
     /** @param array<string, mixed> $body */
@@ -760,19 +1158,142 @@ class AdminController
         Response::requireMethod('GET');
         $this->auth->requireAdmin();
 
-        $orders = (int) $this->db->query('SELECT COUNT(*) FROM saylo_orders')->fetchColumn();
-        $customers = (int) $this->db->query('SELECT COUNT(DISTINCT phone) FROM saylo_orders')->fetchColumn();
+        $ordAgg = $this->db->query(
+            "SELECT
+                COUNT(*) AS total,
+                SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending_cnt,
+                SUM(CASE WHEN status = 'confirmed' THEN 1 ELSE 0 END) AS confirmed_cnt,
+                SUM(CASE WHEN status = 'processing' THEN 1 ELSE 0 END) AS processing_cnt,
+                SUM(CASE WHEN status = 'shipped' THEN 1 ELSE 0 END) AS shipped_cnt,
+                SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed_cnt,
+                SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled_cnt,
+                COALESCE(SUM(CASE WHEN status <> 'cancelled' THEN COALESCE(total, 0) ELSE 0 END), 0) AS total_order_value,
+                COALESCE(SUM(CASE WHEN status IN ('confirmed','processing','shipped','completed') THEN COALESCE(total, 0) ELSE 0 END), 0) AS confirmed_sales
+             FROM saylo_orders"
+        )->fetch(PDO::FETCH_ASSOC) ?: [];
+
+        $orders = (int) ($ordAgg['total'] ?? 0);
+        $pending_orders = (int) ($ordAgg['pending_cnt'] ?? 0);
+        $confirmed_orders = (int) ($ordAgg['confirmed_cnt'] ?? 0);
+        $processing_orders = (int) ($ordAgg['processing_cnt'] ?? 0);
+        $shipped_orders = (int) ($ordAgg['shipped_cnt'] ?? 0);
+        $completed_orders = (int) ($ordAgg['completed_cnt'] ?? 0);
+        $cancelled_orders = (int) ($ordAgg['cancelled_cnt'] ?? 0);
+        $total_order_value = round((float) ($ordAgg['total_order_value'] ?? 0), 2);
+        $confirmed_sales = round((float) ($ordAgg['confirmed_sales'] ?? 0), 2);
+
+        // Normalize phones across orders for accurate unique customer count
+        $phones = $this->db->query('SELECT phone FROM saylo_orders')->fetchAll(PDO::FETCH_COLUMN);
+        $uniqPhones = [];
+        foreach ($phones as $ph) {
+            $np = SchemaInspector::normalizePhone((string) $ph);
+            if ($np !== '') {
+                $uniqPhones[$np] = true;
+            }
+        }
+        $customers = count($uniqPhones);
+
         $products = (int) $this->db->query("SELECT COUNT(*) FROM saylo_products WHERE status = 'active'")->fetchColumn();
-        $enquiries = (int) $this->db->query('SELECT COUNT(*) FROM saylo_enquiries')->fetchColumn();
-        $reviews = (int) $this->db->query('SELECT COUNT(*) FROM saylo_reviews')->fetchColumn();
+
+        $enqAgg = $this->db->query(
+            "SELECT
+                COUNT(*) AS total,
+                SUM(CASE WHEN status = 'new' THEN 1 ELSE 0 END) AS new_cnt,
+                SUM(CASE WHEN type = 'Contact' THEN 1 ELSE 0 END) AS contact_cnt,
+                SUM(CASE WHEN type <> 'Contact' THEN 1 ELSE 0 END) AS business_cnt
+             FROM saylo_enquiries"
+        )->fetch(PDO::FETCH_ASSOC) ?: [];
+        $enquiries = (int) ($enqAgg['total'] ?? 0);
+        $new_enquiries = (int) ($enqAgg['new_cnt'] ?? 0);
+        $contact_enquiries = (int) ($enqAgg['contact_cnt'] ?? 0);
+        $business_enquiries = (int) ($enqAgg['business_cnt'] ?? 0);
+
+        $revAgg = $this->db->query(
+            "SELECT
+                COUNT(*) AS total,
+                SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending_cnt,
+                SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END) AS approved_cnt,
+                SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END) AS rejected_cnt,
+                AVG(CASE WHEN status = 'approved' THEN rating ELSE NULL END) AS avg_approved
+             FROM saylo_reviews"
+        )->fetch(PDO::FETCH_ASSOC) ?: [];
+        $reviews = (int) ($revAgg['total'] ?? 0);
+        $pending_reviews = (int) ($revAgg['pending_cnt'] ?? 0);
+        $approved_reviews = (int) ($revAgg['approved_cnt'] ?? 0);
+        $rejected_reviews = (int) ($revAgg['rejected_cnt'] ?? 0);
+        $avg_approved_rating = $revAgg['avg_approved'] !== null ? round((float) $revAgg['avg_approved'], 1) : 0.0;
+
+        $subscribers_enabled = SchemaInspector::hasTable($this->db, 'saylo_subscribers');
+        $newsletter_subscribers = $subscribers_enabled
+            ? (int) $this->db->query("SELECT COUNT(*) FROM saylo_subscribers WHERE status = 'subscribed'")->fetchColumn()
+            : null;
+
+        $hasOrderRef = SchemaInspector::hasColumn($this->db, 'saylo_orders', 'order_ref');
+        $refSel = $hasOrderRef ? ', order_ref' : '';
         $recent = $this->db->query(
-            'SELECT name, name AS customer_name, product, quantity, created_at FROM saylo_orders ORDER BY created_at DESC LIMIT 5'
+            "SELECT id, name, name AS customer_name, product, quantity, total, status, created_at{$refSel}
+             FROM saylo_orders ORDER BY created_at DESC LIMIT 5"
         )->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($recent as &$ro) {
+            $ro['order_ref'] = ($hasOrderRef && !empty($ro['order_ref'])) ? (string) $ro['order_ref'] : ('SH-' . ($ro['id'] ?? '0'));
+        }
+        unset($ro);
+
         $top = $this->db->query(
-            'SELECT product, COUNT(*) AS cnt FROM saylo_orders GROUP BY product ORDER BY cnt DESC LIMIT 5'
+            "SELECT product, COUNT(*) AS cnt, COALESCE(SUM(quantity), 0) AS units, COALESCE(SUM(COALESCE(total, 0)), 0) AS value
+             FROM saylo_orders WHERE status <> 'cancelled'
+             GROUP BY product ORDER BY cnt DESC LIMIT 5"
         )->fetchAll(PDO::FETCH_ASSOC);
 
-        Response::ok(compact('orders', 'customers', 'products', 'enquiries', 'reviews', 'recent', 'top'));
+        $recent_reviews = $this->db->query(
+            'SELECT id, name, rating, review, status, product_id, created_at FROM saylo_reviews ORDER BY created_at DESC LIMIT 5'
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $recent_enquiries = $this->db->query(
+            'SELECT id, name, type, city, status, created_at FROM saylo_enquiries ORDER BY created_at DESC LIMIT 5'
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $order_trends = $this->db->query(
+            "SELECT DATE(created_at) AS day, COUNT(*) AS cnt,
+                    COALESCE(SUM(CASE WHEN status <> 'cancelled' THEN COALESCE(total, 0) ELSE 0 END), 0) AS value
+             FROM saylo_orders
+             WHERE created_at >= (CURDATE() - INTERVAL 6 DAY)
+             GROUP BY DATE(created_at)
+             ORDER BY day ASC"
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        Response::ok([
+            // Backwards-compatible legacy keys
+            'orders' => $orders,
+            'customers' => $customers,
+            'products' => $products,
+            'enquiries' => $enquiries,
+            'reviews' => $reviews,
+            'recent' => $recent,
+            'top' => $top,
+            // Expanded Phase 8 aggregates (zero fabricated values)
+            'pending_orders' => $pending_orders,
+            'confirmed_orders' => $confirmed_orders,
+            'processing_orders' => $processing_orders,
+            'shipped_orders' => $shipped_orders,
+            'completed_orders' => $completed_orders,
+            'cancelled_orders' => $cancelled_orders,
+            'total_order_value' => $total_order_value,
+            'confirmed_sales' => $confirmed_sales,
+            'paid_revenue' => null,
+            'pending_reviews' => $pending_reviews,
+            'approved_reviews' => $approved_reviews,
+            'rejected_reviews' => $rejected_reviews,
+            'avg_approved_rating' => $avg_approved_rating,
+            'new_enquiries' => $new_enquiries,
+            'contact_enquiries' => $contact_enquiries,
+            'business_enquiries' => $business_enquiries,
+            'subscribers_enabled' => $subscribers_enabled,
+            'newsletter_subscribers' => $newsletter_subscribers,
+            'recent_reviews' => $recent_reviews,
+            'recent_enquiries' => $recent_enquiries,
+            'order_trends' => $order_trends,
+        ]);
     }
 
     /**

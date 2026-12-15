@@ -43,7 +43,7 @@
     <div class="sb-item" data-page="customers" onclick="showPage('customers',this)"><span class="sb-item-ico">👥</span><span class="sb-item-txt">Customers</span></div>
     <div class="sb-section-label">Content</div>
     <div class="sb-item" data-page="products" onclick="showPage('products',this)"><span class="sb-item-ico">🧴</span><span class="sb-item-txt">Products</span></div>
-    <div class="sb-item" data-page="reviews" onclick="showPage('reviews',this)"><span class="sb-item-ico">⭐</span><span class="sb-item-txt">Reviews</span></div>
+    <div class="sb-item" data-page="reviews" onclick="showPage('reviews',this)"><span class="sb-item-ico">⭐</span><span class="sb-item-txt">Reviews <span id="reviewBadge" style="background:var(--o500);color:white;padding:1px 6px;border-radius:8px;font-size:0.65rem;margin-left:4px;"></span></span></div>
     <div class="sb-item" data-page="testimonials" onclick="showPage('testimonials',this)"><span class="sb-item-ico">🎬</span><span class="sb-item-txt">Testimonials</span></div>
     <div class="sb-item" data-page="logo" onclick="showPage('logo',this)"><span class="sb-item-ico">🖼</span><span class="sb-item-txt">Logo &amp; Branding</span></div>
     <div class="sb-item" data-page="hero" onclick="showPage('hero',this)"><span class="sb-item-ico">🎬</span><span class="sb-item-txt">Hero Banners</span></div>
@@ -51,7 +51,8 @@
     <div class="sb-item" data-page="wachat" onclick="showPage('wachat',this)"><span class="sb-item-ico">💬</span><span class="sb-item-txt">WhatsApp Chat</span></div>
     <div class="sb-section-label">Marketing</div>
     <div class="sb-item" data-page="announcement" onclick="showPage('announcement',this)"><span class="sb-item-ico">📣</span><span class="sb-item-txt">Announcement Bar</span></div>
-    <div class="sb-item" data-page="enquiries" onclick="showPage('enquiries',this)"><span class="sb-item-ico">📞</span><span class="sb-item-txt">Enquiries</span></div>
+    <div class="sb-item" data-page="enquiries" onclick="showPage('enquiries',this)"><span class="sb-item-ico">📞</span><span class="sb-item-txt">Enquiries <span id="enqBadge" style="background:var(--o500);color:white;padding:1px 6px;border-radius:8px;font-size:0.65rem;margin-left:4px;"></span></span></div>
+    <div class="sb-item" data-page="subscribers" onclick="showPage('subscribers',this)"><span class="sb-item-ico">📧</span><span class="sb-item-txt">Subscribers</span></div>
     <div class="sb-section-label">Settings</div>
     <div class="sb-item" data-page="backup" onclick="showPage('backup',this)"><span class="sb-item-ico">💾</span><span class="sb-item-txt">Backup &amp; Restore</span></div>
     <div class="sb-item" data-page="social" onclick="showPage('social',this)"><span class="sb-item-ico">🔗</span><span class="sb-item-txt">Social Links</span></div>
@@ -92,29 +93,59 @@
           <div class="sc-icon" style="background:var(--g50);">📦</div>
           <div class="sc-val" id="ds-orders">0</div>
           <div class="sc-label">Total Orders</div>
-          <div class="sc-trend up" id="ds-orders-t">via WhatsApp Form</div>
+          <div class="sc-trend neutral" id="ds-orders-t">0 pending · 0 completed</div>
         </div>
         <div class="stat-card">
           <div class="sc-icon" style="background:var(--o100);">👥</div>
           <div class="sc-val" id="ds-customers">0</div>
           <div class="sc-label">Total Customers</div>
-          <div class="sc-trend up">Unique mobile numbers</div>
+          <div class="sc-trend up">Normalized phone numbers</div>
         </div>
         <div class="stat-card">
           <div class="sc-icon" style="background:#e3f2fd;">🧴</div>
           <div class="sc-val" id="ds-products">0</div>
           <div class="sc-label">Active Products</div>
-          <div class="sc-trend neutral" id="ds-prod-t"></div>
+          <div class="sc-trend neutral" id="ds-prod-t">From database</div>
         </div>
         <div class="stat-card">
           <div class="sc-icon" style="background:#fff9c4;">📞</div>
           <div class="sc-val" id="ds-enquiries">0</div>
-          <div class="sc-label">Enquiries</div>
-          <div class="sc-trend neutral">Distributorship & more</div>
+          <div class="sc-label">Enquiries &amp; Contact</div>
+          <div class="sc-trend neutral" id="ds-enquiries-t">0 new</div>
+        </div>
+        <div class="stat-card">
+          <div class="sc-icon" style="background:#fef3c7;">⭐</div>
+          <div class="sc-val" id="ds-reviews">0</div>
+          <div class="sc-label">Reviews</div>
+          <div class="sc-trend neutral" id="ds-reviews-t">0 pending</div>
+        </div>
+        <div class="stat-card">
+          <div class="sc-icon" style="background:#ede9fe;">📧</div>
+          <div class="sc-val" id="ds-subscribers">0</div>
+          <div class="sc-label">Subscribers</div>
+          <div class="sc-trend neutral" id="ds-subscribers-t">Newsletter</div>
         </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:1rem;">
+      <div class="stat-grid" style="margin-top:0.8rem;">
+        <div class="stat-card">
+          <div class="sc-label">Total Order Value (non-cancelled)</div>
+          <div class="sc-val" id="ds-order-value" style="font-size:1.35rem;">Rs.0</div>
+          <div class="sc-trend neutral">Includes pending WhatsApp orders</div>
+        </div>
+        <div class="stat-card">
+          <div class="sc-label">Confirmed Sales Value</div>
+          <div class="sc-val" id="ds-confirmed-sales" style="font-size:1.35rem;">Rs.0</div>
+          <div class="sc-trend neutral">Confirmed / processing / shipped / completed</div>
+        </div>
+        <div class="stat-card">
+          <div class="sc-label">Paid Revenue</div>
+          <div class="sc-val" id="ds-paid-revenue" style="font-size:1rem;">N/A</div>
+          <div class="sc-trend neutral">No payment gateway records</div>
+        </div>
+      </div>
+
+      <div class="dash-row-2">
         <div class="panel-card">
           <div class="panel-head"><h3>📦 Recent Orders</h3><button class="btn btn-ghost btn-sm" data-page="orders" onclick="showPage('orders',this)">View All →</button></div>
           <div class="panel-body" id="ds-recent-orders"><div class="empty-state"><div class="es-ico">📭</div><p>No orders yet</p></div></div>
@@ -124,6 +155,21 @@
           <div class="panel-body" id="ds-top-products"><div class="empty-state"><div class="es-ico">🧴</div><p>No order data</p></div></div>
         </div>
       </div>
+
+      <div class="dash-row-3">
+        <div class="panel-card">
+          <div class="panel-head"><h3>⭐ Recent Reviews</h3><button class="btn btn-ghost btn-sm" onclick="showPage('reviews')">View All →</button></div>
+          <div class="panel-body" id="ds-recent-reviews"></div>
+        </div>
+        <div class="panel-card">
+          <div class="panel-head"><h3>📞 Recent Enquiries</h3><button class="btn btn-ghost btn-sm" onclick="showPage('enquiries')">View All →</button></div>
+          <div class="panel-body" id="ds-recent-enquiries"></div>
+        </div>
+        <div class="panel-card">
+          <div class="panel-head"><h3>📈 Order Trends (7d)</h3></div>
+          <div class="panel-body" id="ds-order-trends"></div>
+        </div>
+      </div>
     </div>
 
     <!-- ── ORDERS ── -->
@@ -131,15 +177,24 @@
       <div class="panel-card">
         <div class="panel-head">
           <h3>📦 All Orders</h3>
-          <div style="display:flex;gap:8px;">
-            <input class="form-input" style="width:220px;" placeholder="Search by name / phone..." id="orderSearch" oninput="renderOrders()">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <select class="form-select" id="orderStatusFilter" style="width:140px;" onchange="renderOrders()">
+              <option value="all">All Statuses</option>
+              <option value="pending">Pending</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="processing">Processing</option>
+              <option value="shipped">Shipped</option>
+              <option value="completed">Completed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+            <input class="form-input" style="width:200px;" placeholder="Search ref / name / phone..." id="orderSearch" oninput="renderOrders()">
             <button class="btn btn-danger btn-sm" onclick="clearAllOrders()">🗑 Clear All</button>
           </div>
         </div>
         <div class="panel-body" style="padding:0;">
           <div style="overflow-x:auto;">
             <table class="data-table" id="ordersTable">
-              <thead><tr><th>#</th><th>Customer</th><th>Mobile</th><th>Product</th><th>Qty</th><th>City</th><th>Time</th><th>Action</th></tr></thead>
+              <thead><tr><th>Ref</th><th>Customer</th><th>Mobile</th><th>Items</th><th>Qty</th><th>Total</th><th>Status</th><th>Time</th><th>Actions</th></tr></thead>
               <tbody id="ordersTbody"></tbody>
             </table>
           </div>
@@ -150,11 +205,17 @@
     <!-- ── CUSTOMERS ── -->
     <div class="page" id="pg-customers">
       <div class="panel-card">
-        <div class="panel-head"><h3>👥 Customer Database</h3><span class="badge badge-green" id="custCount">0 Customers</span></div>
+        <div class="panel-head">
+          <h3>👥 Customer Database (Orders Only)</h3>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <input class="form-input" style="width:200px;" placeholder="Search name / phone / email..." id="custSearch" oninput="renderCustomers()">
+            <span class="badge badge-green" id="custCount">0 Customers</span>
+          </div>
+        </div>
         <div class="panel-body" style="padding:0;">
           <div style="overflow-x:auto;">
             <table class="data-table">
-              <thead><tr><th>#</th><th>Name</th><th>Mobile</th><th>City</th><th>Orders</th><th>Products Ordered</th><th>Last Order</th></tr></thead>
+              <thead><tr><th>#</th><th>Name</th><th>Mobile</th><th>Address</th><th>Orders</th><th>Confirmed Value</th><th>Last Order</th><th>Action</th></tr></thead>
               <tbody id="customersTbody"></tbody>
             </table>
           </div>
@@ -173,14 +234,23 @@
 
     <!-- ── REVIEWS ── -->
     <div class="page" id="pg-reviews">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
-        <div></div>
-        <button class="btn btn-primary" onclick="openReviewModal()">+ Add Review</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:8px;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <button class="btn btn-primary btn-sm rv-filter-btn" onclick="setReviewFilter('all',this)">All</button>
+          <button class="btn btn-ghost btn-sm rv-filter-btn" onclick="setReviewFilter('pending',this)">Pending</button>
+          <button class="btn btn-ghost btn-sm rv-filter-btn" onclick="setReviewFilter('approved',this)">Approved</button>
+          <button class="btn btn-ghost btn-sm rv-filter-btn" onclick="setReviewFilter('rejected',this)">Rejected</button>
+          <span class="badge badge-orange" id="reviewPendingInfo">0 pending</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input class="form-input" style="width:180px;" id="reviewSearch" placeholder="Search reviews..." oninput="renderReviews()">
+          <button class="btn btn-primary" onclick="openReviewModal()">+ Add Review</button>
+        </div>
       </div>
       <div class="panel-card">
-        <div class="panel-body" style="padding:0;">
+        <div class="panel-body" style="padding:0;overflow-x:auto;">
           <table class="data-table">
-            <thead><tr><th>Customer</th><th>Product</th><th>Stars</th><th>Review</th><th>Status</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Customer</th><th>Product</th><th>Stars</th><th>Review</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
             <tbody id="reviewsTbody"></tbody>
           </table>
         </div>
@@ -453,15 +523,59 @@
 
     <!-- ── ENQUIRIES ── -->
     <div class="page" id="pg-enquiries">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
-        <p style="font-size:0.82rem;color:var(--muted);">Distributorship, Franchise, Wholesale enquiries yahan aayengi</p>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:8px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <select class="form-select" id="enqTypeFilter" style="width:150px;" onchange="renderEnquiries()">
+            <option value="all">All Types</option>
+            <option value="Distributorship">Distributorship</option>
+            <option value="Franchise">Franchise</option>
+            <option value="Wholesale">Wholesale</option>
+            <option value="Contact">Contact</option>
+            <option value="General">General</option>
+          </select>
+          <select class="form-select" id="enqStatusFilter" style="width:130px;" onchange="renderEnquiries()">
+            <option value="all">All Statuses</option>
+            <option value="new">New</option>
+            <option value="contacted">Contacted</option>
+            <option value="resolved">Resolved</option>
+            <option value="closed">Closed</option>
+          </select>
+          <input class="form-input" style="width:180px;" id="enqSearch" placeholder="Search enquiries..." oninput="renderEnquiries()">
+        </div>
         <button class="btn btn-danger btn-sm" onclick="clearEnquiries()">🗑 Clear All</button>
       </div>
       <div class="panel-card">
-        <div class="panel-body" style="padding:0;">
+        <div class="panel-body" style="padding:0;overflow-x:auto;">
           <table class="data-table">
-            <thead><tr><th>#</th><th>Name</th><th>Mobile</th><th>Type</th><th>Message</th><th>Time</th><th>Status</th></tr></thead>
+            <thead><tr><th>Ref</th><th>Name</th><th>Contact</th><th>Type</th><th>Message</th><th>Time</th><th>Status</th><th>Actions</th></tr></thead>
             <tbody id="enquiriesTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── NEWSLETTER SUBSCRIBERS ── -->
+    <div class="page" id="pg-subscribers">
+      <div id="subMigrationNotice" style="display:none;background:#fffbeb;border:1px solid #fcd34d;color:#92400e;border-radius:10px;padding:10px 14px;font-size:0.8rem;margin-bottom:12px;">
+        ⏳ Newsletter subscriber persistence requires <strong>Migration 005</strong> (<code>saylo_subscribers</code>) approval before enabling on <code>sayloherbs_local</code>.
+      </div>
+      <div class="panel-card">
+        <div class="panel-head">
+          <h3>📧 Newsletter Subscribers</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <select class="form-select" id="subStatusFilter" style="width:135px;" onchange="renderSubscribers()">
+              <option value="all">All</option>
+              <option value="subscribed">Subscribed</option>
+              <option value="unsubscribed">Unsubscribed</option>
+            </select>
+            <input class="form-input" style="width:180px;" id="subSearch" placeholder="Search email..." oninput="renderSubscribers()">
+            <span class="badge badge-green" id="subCount">0 Subscribed</span>
+          </div>
+        </div>
+        <div class="panel-body" style="padding:0;overflow-x:auto;">
+          <table class="data-table">
+            <thead><tr><th>Email</th><th>Source</th><th>Status</th><th>Subscribed</th><th>Actions</th></tr></thead>
+            <tbody id="subscribersTbody"></tbody>
           </table>
         </div>
       </div>
@@ -746,7 +860,7 @@
         <div class="form-field"><label class="form-label">Star Rating</label><select class="form-select" id="rv-stars"><option value="5">★★★★★ — 5 Stars</option><option value="4">★★★★☆ — 4 Stars</option><option value="3">★★★☆☆ — 3 Stars</option></select></div>
       </div>
       <div class="form-field"><label class="form-label">Review Text *</label><textarea class="form-textarea" id="rv-text" placeholder="Customer ki review yahan likhein..."></textarea></div>
-      <div class="form-field"><label class="form-label">Status</label><select class="form-select" id="rv-status"><option value="approved">✅ Approved (Website pe dikhega)</option><option value="pending">⏳ Pending (Hidden)</option></select></div>
+      <div class="form-field"><label class="form-label">Status</label><select class="form-select" id="rv-status"><option value="approved">✅ Approved (Visible on website)</option><option value="pending">⏳ Pending (Awaiting moderation)</option><option value="rejected">✕ Rejected (Hidden)</option></select></div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closeModal('reviewModal')">Cancel</button>
@@ -775,6 +889,15 @@
       <button class="btn btn-ghost" onclick="closeModal('testiModal')">Cancel</button>
       <button class="btn btn-primary" onclick="saveTestimonial()">💾 Save</button>
     </div>
+  </div>
+</div>
+
+<!-- ══ DETAILS MODAL (Orders / Customers / Enquiries) ══ -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal-box" style="width:min(640px,95vw);">
+    <div class="modal-head"><h3 id="detailModalTitle">Details</h3><button class="modal-close" onclick="closeModal('detailModal')">✕</button></div>
+    <div class="modal-body" id="detailModalBody"></div>
+    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('detailModal')">Close</button></div>
   </div>
 </div>
 

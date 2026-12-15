@@ -44,6 +44,7 @@ Target Production: **Hostinger MariaDB** (InnoDB, `utf8mb4_unicode_ci`).
 | [002_four_approved_indexes.sql](../database/migrations/002_four_approved_indexes.sql) | **4 approved additive `BTREE` indexes** (7 column entries) | Verified + rollback verified | **APPLIED & VERIFIED** via MySQL Workbench (intact post-7C closure) |
 | [003_reviews_product_id_proposal.sql](../database/migrations/003_reviews_product_id_proposal.sql) | `saylo_reviews.product_id` `INT` → `VARCHAR(50) NULL` (no FK yet) | **31-test suite verified + reverted** | **APPLIED & VERIFIED** via MySQL Workbench (`varchar(50)`, `Null=YES`, `Default=NULL`; schema-aware backend live; 3 rollback guard queries documented) |
 | [004_consolidate_product_banners_proposal.sql](../database/migrations/004_consolidate_product_banners_proposal.sql) + [tools/migrate_banners.php](../tools/migrate_banners.php) | Migrate 46 banner slots (39 local `/images/` + 7 text-only) into `saylo_products.banners` & sync `products_data.json` | **Verified** (all failure/rollback/idempotency cases) | **APPLIED & VERIFIED** (`14/14` updated, `46` slots, `39` local `/images/`, `7` text-only, `0` missing, `0` legacy host refs in `products_data.json`; repeat dry-run reports `0` pending; pre-state backup `banners_pre_mig004_sayloherbs_local_2026-12-15_140955.json`) |
+| [005_phase8_business_integration.sql](../database/migrations/005_phase8_business_integration.sql) | Additive Phase 8 fields (`saylo_reviews.city`, `saylo_orders.{order_ref,email,items_json,notes,idempotency_key}`, `saylo_enquiries.{enquiry_ref,business_name,email,subject,interest,idempotency_key}`) + `saylo_subscribers` table | **Verified + rollback verified** (`35/35` Phase 8 suite on `sayloherbs_test`) | **PROPOSED — awaiting explicit approval** (do not run without backup & sign-off) |
 
 ## 7. Recommended Migration Execution Order (Existing Installations)
 
@@ -52,7 +53,8 @@ Target Production: **Hostinger MariaDB** (InnoDB, `utf8mb4_unicode_ci`).
 3. Deploy application code containing `ProductBannerService` + schema-aware `AdminController` (protects banners immediately even before Migration 004).
 4. Run **Migration 004** dry-run, review report, then `--apply` (`php tools/migrate_banners.php --target-db=<db> --apply`) *(done on `sayloherbs_local`)*.
 5. Execute **Migration 003** (`003_reviews_product_id_proposal.sql`) in MySQL Workbench / DBA session *(done on `sayloherbs_local`)*.
-6. Canonical [database/schema/schema.sql](../database/schema/schema.sql) reflects Migrations 002 & 003 for new installations; Migration 004 remains a separate **data migration** for existing installations.
+6. *(Optional — requires approval)* Execute **Migration 005** (`005_phase8_business_integration.sql`) in MySQL Workbench / DBA session to enable `saylo_subscribers`, `saylo_reviews.city`, structured `order_ref`/`items_json`/`idempotency_key`, and structured `enquiry_ref`/`business_name`/`email`/`subject`.
+7. Canonical [database/schema/schema.sql](../database/schema/schema.sql) reflects Migrations 002 & 003 for new installations; Migration 004 remains a separate **data migration** for existing installations.
 
 - **Pre-Phase 7C verified backups (gitignored):**
   - DB dump: `storage/backups/sayloherbs_local_pre_phase7c_2026-12-15_133515.sql` (`45,131 B`, SHA-256 `e7fab78ba59cd14414fd5f2c4c42c964d93dee68012b85cd85f62fa1fc7a6782`, 11 `CREATE TABLE`, 74 `INSERT INTO`, 4 `idx_saylo_` indexes)

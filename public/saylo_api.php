@@ -46,6 +46,12 @@ try {
             $publicCtrl->saveOrder($body);
         case 'save_enquiry':
             $publicCtrl->saveEnquiry($body);
+        case 'save_review_public':
+            $publicCtrl->saveReview($body);
+        case 'subscribe_newsletter':
+            $publicCtrl->subscribeNewsletter($body);
+        case 'unsubscribe_newsletter':
+            $publicCtrl->unsubscribeNewsletter($body);
 
         // ── Admin auth ──
         case 'admin_login':
@@ -80,22 +86,42 @@ try {
             $adminCtrl->saveSettings($body);
         case 'save_announcement':
             $adminCtrl->saveAnnouncement($body);
+        case 'save_about':
+            $adminCtrl->saveAbout($body);
+        case 'save_wachat':
+            $adminCtrl->saveWAChat($body);
+        case 'save_yt_videos':
+            $adminCtrl->saveYtVideos($body);
 
-        // ── Admin orders ──
+        // ── Admin orders & customers ──
         case 'get_orders':
             $adminCtrl->getOrders();
+        case 'update_order_status':
+            $adminCtrl->updateOrderStatus($body);
         case 'delete_order':
             $adminCtrl->deleteOrder($body);
         case 'clear_orders':
             $adminCtrl->clearOrders($body);
+        case 'get_customers':
+            $adminCtrl->getCustomers();
 
         // ── Admin enquiries ──
         case 'get_enquiries':
             $adminCtrl->getEnquiries();
         case 'update_enquiry_status':
             $adminCtrl->updateEnquiryStatus($body);
+        case 'delete_enquiry':
+            $adminCtrl->deleteEnquiry($body);
         case 'clear_enquiries':
             $adminCtrl->clearEnquiries($body);
+
+        // ── Admin newsletter subscribers ──
+        case 'get_subscribers':
+            $adminCtrl->getSubscribers();
+        case 'update_subscriber_status':
+            $adminCtrl->updateSubscriberStatus($body);
+        case 'delete_subscriber':
+            $adminCtrl->deleteSubscriber($body);
 
         // ── Admin reviews ──
         case 'get_reviews':

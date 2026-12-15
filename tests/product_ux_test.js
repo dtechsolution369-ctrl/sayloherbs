@@ -141,9 +141,9 @@ ok('renderGrid outputs 14 cards with single-click openPanel and keyboard attrs',
   && !els.prodsGrid.innerHTML.includes('flipCard(')
   && (els.prodsGrid.innerHTML.match(/role="button" tabindex="0"/g) || []).length === 14
 );
-ok('Independent share and buy buttons keep event.stopPropagation()',
+ok('Independent share and cart buttons keep event.stopPropagation()',
   (els.prodsGrid.innerHTML.match(/class="pc-share" onclick="event\.stopPropagation\(\);shareCardProduct/g) || []).length === 14
-  && (els.prodsGrid.innerHTML.match(/class="pc-add" onclick="event\.stopPropagation\(\);openOrder\(\)"/g) || []).length === 14
+  && (els.prodsGrid.innerHTML.match(/class="pc-add" onclick="event\.stopPropagation\(\);addToCartByIndex/g) || []).length === 14
 );
 
 const hairIdx = built.findIndex((p) => p.name === 'Saylo Hair Oil');

@@ -22,7 +22,8 @@
 3. Deploy application code (`ProductBannerService` protects banners even before Migration 004; `AdminController::resolveReviewProductId()` is safe before & after Migration 003).
 4. *(Existing installs only — separate data migration)* Run `php tools/migrate_banners.php --target-db=<db> --dry-run`; review output; then run with `--apply`.
 5. Run [database/migrations/003_reviews_product_id_proposal.sql](../database/migrations/003_reviews_product_id_proposal.sql) on existing installs (verify all 3 rollback guard queries if ever reverting).
-6. Ensure Apache `DirectoryIndex index.php index.html` is active so `/` honors `IMAGE_OPT_ENABLED`.
+6. *(Optional — requires business approval)* Run [database/migrations/005_phase8_business_integration.sql](../database/migrations/005_phase8_business_integration.sql) to enable newsletter persistence (`saylo_subscribers`), reviewer `city`, structured `order_ref`/`items_json`/`email`/`notes`/`idempotency_key`, and structured `enquiry_ref`/`business_name`/`email`/`subject`/`interest`/`idempotency_key`. *(Application gracefully supports both pre-005 and post-005 schemas; newsletter returns honest HTTP `503` pre-005.)*
+7. Ensure Apache `DirectoryIndex index.php index.html` is active so `/` honors `IMAGE_OPT_ENABLED`.
 
 ## Optimized Image Asset Packaging (Release Build)
 

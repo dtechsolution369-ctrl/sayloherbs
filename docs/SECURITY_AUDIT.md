@@ -38,6 +38,17 @@
 | Medium | `AdminController::saveReview()` silently coerced valid non-numeric string `product_id` values (`'p001'`) to `NULL`. | Added schema-aware `resolveReviewProductId()`: validates format (`<=50`, `/^[a-zA-Z0-9_-]+$/`) and DB existence; returns `409` if column is still `INT`, stores string IDs verbatim once Migration 003 (`VARCHAR(50) NULL`) is applied. |
 | Low | `IMAGE_OPT_ENABLED=false` did not disable the hardcoded `.webp` loader logo inside static `public/index.html`. | Restored plain `<img>` in `public/index.html` and added `public/index.php` (`DirectoryIndex index.php index.html` in `public/.htaccess`) so `IMAGE_OPT_ENABLED=false` produces zero `.webp` references across the entire storefront. |
 
+## Phase 8 Integration Security Controls (2026-12-15)
+
+| Severity | Finding / Control | Implementation |
+|---|---|---|
+| High | Client-controlled order prices/totals & arbitrary products | `PublicController::saveOrder()` ignores client prices/totals completely, validates every product is `active` in `saylo_products`, clamps quantities (`1–999`), enforces max 25 lines, recalculates authoritative subtotal/total in PHP inside a DB transaction. |
+| High | Browser-only reviews with fake `verified: true` & potential self-approval | New `POST save_review_public` forces `status='pending'`, ignores client `status`/`verified`, enforces active `product_id` (and Migration 003 `VARCHAR(50)` check), removes `Verified` purchase badge until real verification exists. |
+| High | Unprotected new admin endpoints & data leaks | All 9 new admin actions (`get_customers`, `get_subscribers`, `update_order_status`, `delete_enquiry`, `update_subscriber_status`, `delete_subscriber`, `save_about`, `save_wachat`, `save_yt_videos`) verified `401` unauthenticated + CSRF on POST (`88/88` `run_tests.php`). `public_data` omits customer phones/emails/orders/enquiries/subscribers. |
+| Medium | Public spam / double-submission abuse | Added `App\Helpers\RateLimiter` (file-locked hashed-IP sliding window outside `public/`) on `save_review_public`, `save_order`, `save_enquiry`, `subscribe_newsletter` plus DB `idempotency_key` / short-window duplicate guards (`409`). |
+| Medium | Native PDO `SHOW TABLES LIKE ?` syntax error (`1064`) under `EMULATE_PREPARES=false` | Fixed `SchemaInspector::hasTable()` to query `information_schema.TABLES` with a native prepared statement (compatible with MySQL 8.0 and MariaDB 10.x). |
+| Low | Broken custom admin sidebar logo (`404`) & mobile `360px` admin sidebar overlap | Added `resolved_logo_url` in `getSettings()`, capture-phase `error` fallback on `img[data-admin-logo="1"]`, and `min-width: 0; visibility: hidden; pointer-events: none;` on collapsed mobile `.sidebar`. |
+
 ## Remaining Risks Requiring Company Action
 
 1. **Rotate credentials before production deployment:** Rotate DB password (`config/saylo_config.php` / Hostinger) and admin password (via Admin Settings or `ADMIN_PASSWORD_HASH` in `.env`). Note: `saylo_settings_backup_20261205` may retain an older plaintext snapshot in `sayloherbs_local`.
