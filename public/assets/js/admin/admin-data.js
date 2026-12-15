@@ -211,6 +211,9 @@ function openProductModal(id) {
   document.getElementById('pm-status').value = p ? (p.status || 'active') : 'active';
 
   var banners = (p && Array.isArray(p.banners)) ? p.banners : [];
+  window._editingProdHadBanners = banners.some(function (b) {
+    return b && ((b.img && String(b.img).trim() !== '') || (b.txt && String(b.txt).trim() !== ''));
+  });
   [1, 2, 3, 4].forEach(function (i) {
     var bImg = banners[i - 1] ? (banners[i - 1].img || '') : '';
     var bTxt = banners[i - 1] ? (banners[i - 1].txt || '') : '';
@@ -247,6 +250,20 @@ function saveProduct() {
   var mrpInp = document.getElementById('pm-mrp');
   var existingProd = editingProd ? _cachedProducts.find(function (x) { return String(x.id) === String(editingProd); }) : null;
   var mrpVal = (mrpInp && mrpInp.value !== '') ? (parseFloat(mrpInp.value) || priceVal) : (existingProd ? (parseFloat(existingProd.mrp) || priceVal) : priceVal);
+  var submittedBanners = [1, 2, 3, 4].map(function (i) {
+    return {
+      img: document.getElementById('b' + i + '-img').value.trim(),
+      txt: document.getElementById('b' + i + '-txt').value
+    };
+  });
+  var nowHasBanners = submittedBanners.some(function (b) {
+    return (b.img && b.img !== '') || (b.txt && b.txt.trim() !== '');
+  });
+  var allowClearBanners = false;
+  if (editingProd && window._editingProdHadBanners && !nowHasBanners) {
+    if (!confirm('This will remove all existing banners for this product. Continue?')) return;
+    allowClearBanners = true;
+  }
   var prod = {
     id: editingProd || ('p' + Date.now()),
     name: name,
@@ -261,12 +278,8 @@ function saveProduct() {
     ings: document.getElementById('pm-ings').value,
     benefits: document.getElementById('pm-benefits').value,
     status: document.getElementById('pm-status').value,
-    banners: [1, 2, 3, 4].map(function (i) {
-      return {
-        img: document.getElementById('b' + i + '-img').value.trim(),
-        txt: document.getElementById('b' + i + '-txt').value
-      };
-    })
+    banners: submittedBanners,
+    allow_clear_banners: allowClearBanners
   };
 
   adminApi('save_product', prod, 'POST').then(function (res) {

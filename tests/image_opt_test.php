@@ -142,10 +142,19 @@ foreach (['/assets/images/optimized/hero1_800.webp', '/assets/images/optimized/h
 }
 check('Responsive hero _800.webp variants return HTTP 200', $rhCode === 0);
 
-// Static HTML has <picture> loader logo & image-opt.js loaded with defer before banners.js
+// Static HTML served at / (via public/index.php) has <picture> loader logo & image-opt.js loaded with defer before banners.js
 $html = (string) @file_get_contents($base . '/');
-check('Storefront HTML uses <picture> for loader logo', str_contains($html, 'assets/images/optimized/img_1779878019_4503.webp') && str_contains($html, 'data-orig-src="./images/img_1779878019_4503.png"'));
+check('Storefront / (index.php) uses <picture> for loader logo when IMAGE_OPT_ENABLED=true', str_contains($html, 'assets/images/optimized/img_1779878019_4503.webp') && str_contains($html, 'data-orig-src="./images/img_1779878019_4503.png"'));
 check('Storefront HTML loads image-opt.js before banners.js with defer', strpos($html, 'assets/js/image-opt.js" defer') !== false && strpos($html, 'assets/js/image-opt.js" defer') < strpos($html, 'assets/js/banners.js" defer'));
+
+// Static fallback public/index.html contains NO hardcoded .webp URL
+$staticHtml = (string) @file_get_contents($publicDir . '/index.html');
+check('Static public/index.html fallback contains no hardcoded .webp URL', !str_contains($staticHtml, '.webp'));
+
+// Verify IMAGE_OPT_ENABLED=false renders / with ZERO .webp references via CLI subprocess
+$cmdDisabled = 'php -r "putenv(\'IMAGE_OPT_ENABLED=false\'); $_SERVER[\'REQUEST_METHOD\']=\'GET\'; chdir(\'' . str_replace('\\', '/', $publicDir) . '\'); require \'index.php\';"';
+$disabledOut = (string) shell_exec($cmdDisabled);
+check('IMAGE_OPT_ENABLED=false disables WebP even on loader logo (0 .webp refs)', $disabledOut !== '' && !str_contains($disabledOut, '.webp') && str_contains($disabledOut, './images/img_1779878019_4503.png'));
 
 // Check savings reported honestly
 $savedPct = $pngTotal > 0 ? round((1 - $webpTotal / $pngTotal) * 100, 1) : 0;

@@ -13,7 +13,16 @@
    - `ALLOWED_ORIGINS=https://sayloherbs.com,https://www.sayloherbs.com`
    - Fill `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS`, and `ADMIN_PASSWORD_HASH` (generated via `password_hash()`).
    - Keep `MAIL_ENABLED=false` until SMTP/email policy is explicitly approved.
-   - Set `IMAGE_OPT_ENABLED=true` (or `false` as instant rollback kill-switch to serve original PNG/JPEG files).
+   - Set `IMAGE_OPT_ENABLED=true` (or `false` as instant rollback kill-switch to serve original PNG/JPEG files everywhere, including the loader logo via `public/index.php`).
+
+## Database Migration Order (Existing Production / Staging Installs)
+
+1. Take & verify full DB SQL backup **and** separate `storage/data/products_data.json` backup outside `public_html`.
+2. Run [database/migrations/002_four_approved_indexes.sql](../database/migrations/002_four_approved_indexes.sql) (4 additive `BTREE` indexes; verify via `SHOW INDEX`).
+3. Deploy application code (`ProductBannerService` protects banners even before Migration 004; `AdminController::resolveReviewProductId()` is safe before & after Migration 003).
+4. Run `php tools/migrate_banners.php --target-db=<db> --dry-run`; review output; then run with `--apply`.
+5. Run [database/migrations/003_reviews_product_id_proposal.sql](../database/migrations/003_reviews_product_id_proposal.sql) (verify all 3 rollback guard queries if ever reverting).
+6. Ensure Apache `DirectoryIndex index.php index.html` is active so `/` honors `IMAGE_OPT_ENABLED`.
 
 ## Optimized Image Asset Packaging (Release Build)
 

@@ -7,8 +7,8 @@ Generator: `tools/optimize_images.py` using Python Pillow **13.0.0** (`tools/req
 
 ## Phase 7B — Local WebP Delivery Activated (Reversible)
 
-- **Backend:** `app/Services/ImageOptimizationService.php` loads `storage/data/image_optimization_manifest.json`, checks `is_file()` + non-empty size on disk for every mapped WebP & responsive `_800.webp` variant, filters traversal/invalid paths, and returns a compact `image_map` inside `public_data` (16 dynamic entries: 2 hero banners + 14 products; loader logo is static `<picture>` in `public/index.html`).
-- **Kill-switch:** Set `IMAGE_OPT_ENABLED=false` in `.env` to instantly fall back to raw original PNG/JPEG paths with zero code or DB changes.
+- **Backend:** `app/Services/ImageOptimizationService.php` loads `storage/data/image_optimization_manifest.json`, checks `is_file()` + non-empty size on disk for every mapped WebP & responsive `_800.webp` variant, filters traversal/invalid paths, and returns a compact `image_map` inside `public_data` (16 dynamic entries: 2 hero banners + 14 products). `public/index.php` (`DirectoryIndex index.php index.html`) upgrades the static loader logo in `public/index.html` to `<picture>` **only** when `IMAGE_OPT_ENABLED=true`.
+- **Kill-switch (100% consistent in Phase 7C):** Set `IMAGE_OPT_ENABLED=false` in `.env` to instantly disable WebP everywhere — **including the loader logo** — producing zero `.webp` references (verified by `tests/image_opt_test.php`). Static fallback `public/index.html` contains zero hardcoded `.webp` URLs.
 - **Frontend:** `public/assets/js/image-opt.js` emits `<picture class="opt-pic"><source type="image/webp" srcset="..."><img src="/images/..." data-orig-src="..."></picture>` with `.opt-pic { display: contents; }` in `components.css`, plus a capture-phase `error` listener (and `checkExistingPictures()`) that strips broken `<source>` elements and reloads the original PNG/JPEG (guarded by `dataset.optRetried='1'`).
 - **Future admin uploads:** Unmapped URLs without an optimized WebP candidate cleanly render plain `<img>` pointing to the uploaded original file. Admin previews continue serving original uploaded files.
 

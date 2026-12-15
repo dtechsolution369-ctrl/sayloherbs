@@ -1,6 +1,7 @@
 # Saylo Herbs India — Apache Security & Caching Rules
 
 Options -Indexes
+DirectoryIndex index.php index.html
 
 # Block access to hidden/dotfiles and backup/config extensions
 <FilesMatch "(^\.|\.(env|sql|dump|log|bak|ini|git|sh|json)$)">

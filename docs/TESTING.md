@@ -2,7 +2,7 @@
 
 ## Automated Checks
 
-1. **PHP syntax lint (23 files):**
+1. **PHP syntax lint (27 files):**
    ```powershell
    Get-ChildItem -Recurse -Filter '*.php' 'app','config','public','tests','tools' | ForEach-Object { php -l $_.FullName }
    ```
@@ -10,12 +10,18 @@
    ```powershell
    Get-ChildItem -Recurse -Filter '*.js' 'public\assets\js' | ForEach-Object { node --check $_.FullName }
    ```
-3. **Image Optimization & Fallback Suite (`18/18` PHP + `11/11` JS unit tests):**
+3. **Image Optimization & Kill-Switch Suite (`20/20` PHP + `11/11` JS unit tests):**
    ```powershell
    php tests\image_opt_test.php
    ```
-   Verifies all 56 manifest items + SHA-256 checksums, `ImageOptimizationService` kill-switch (`IMAGE_OPT_ENABLED=false`), missing-manifest fail-open, traversal filtering, unmapped upload passthrough, live HTTP `200 image/webp` delivery for all 16 dynamic + 1 static loader logo + 2 `_800.webp` hero variants, and `<picture>`/`defer` script order.
-4. **Unauthenticated API, Security, Isolation & Unit Regression Suite (`79/79 passed`):**
+   Verifies all 56 manifest items + SHA-256 checksums, `ImageOptimizationService` kill-switch (`IMAGE_OPT_ENABLED=false`), `public/index.php` loader-logo kill-switch (0 `.webp` refs when false), static `public/index.html` fallback containing no hardcoded `.webp`, missing-manifest fail-open, traversal filtering, unmapped upload passthrough, live HTTP `200 image/webp` delivery for all 16 dynamic + 1 static loader logo + 2 `_800.webp` hero variants, and `<picture>`/`defer` script order.
+4. **Phase 7C Banner Preservation, Migration 004 & Migration 003 Suite (`31/31 passed` on `sayloherbs_test`):**
+   ```powershell
+   $env:SAYLO_ENV_FILE = "$PWD\.env.test"
+   php tests\phase7c_migrations_test.php
+   ```
+   Covers `ProductBannerService` validation/atomic writes, Migration 004 apply/idempotency/dry-run/rollback-on-sync-fail/conflict/invalid-JSON/missing-map/missing-image/mismatched-target-DB, `save_product` omitted-banner preservation, `409` silent-wipe block, pre-Migration-004 rescue from `products_data.json`, explicit `allow_clear_banners`, Migration 003 pre-mig `409` guard, `'p001'`/long-ID/legacy-numeric/`NULL`, `400` invalid/malformed/overlength, moderation, backup/restore round-trip, and 3 rollback guard queries.
+5. **Unauthenticated API, Security, Isolation & Unit Regression Suite (`79/79 passed`):**
    ```powershell
    php -S 127.0.0.1:8000 -t public
    php tests\run_tests.php

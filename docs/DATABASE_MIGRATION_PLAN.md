@@ -40,12 +40,24 @@ Target Production: **Hostinger MariaDB** (InnoDB, `utf8mb4_unicode_ci`).
 
 | File | Scope | Test Status (`sayloherbs_test`) | `sayloherbs_local` Status |
 |---|---|---|---|
-| [001_proposed_schema_improvements.sql](../database/migrations/001_proposed_schema_improvements.sql) | Original 6-index + optional columns proposal | `EXPLAIN` verified (4 keep, 2 deferred) | Not executed |
-| [002_four_approved_indexes.sql](../database/migrations/002_four_approved_indexes.sql) | **4 approved additive indexes only** (`idx_saylo_products_status_created`, `idx_saylo_reviews_status_created`, `idx_saylo_orders_phone`, `idx_saylo_enquiries_status_created`) | **Revalidated + rollback verified** (`products_active` 60→40 ref, `reviews_approved` 100→50 ref, `orders_phone` 200→1 ref, `enquiries_new` 100→50 ref) | **Awaiting manual execution in MySQL Workbench** (`saylo_dev` lacks `ALTER`/`INDEX` grants; do not escalate privileges) |
-| [003_reviews_product_id_proposal.sql](../database/migrations/003_reviews_product_id_proposal.sql) | `saylo_reviews.product_id` `INT` → `VARCHAR(50) NULL` (no FK yet) | **Verified + reverted**: preserved `7→'7'`, `0→'0'`, `NULL→NULL`; accepted `'p001'`, `'p1779868388036'`; moderation & lookup passed; 60-char overlength rejected | Proposal only — approval required (update `AdminController::saveReview()` line 560 after applying) |
-| [004_consolidate_product_banners_proposal.sql](../database/migrations/004_consolidate_product_banners_proposal.sql) | Migrate 46 banner slots (39 unique local `/images/` refs + 7 text-only) into `saylo_products.banners` | **Verified + rolled back**: 14/14 valid 4-slot JSON rows, 39/39 local files exist, 0 conflicts vs `products.banners_json`, exact SHA-256 rollback | Proposal only — **urgent note**: saving any product in admin overwrites `products_data.json` from empty `saylo_products.banners`! |
+| [001_proposed_schema_improvements.sql](../database/migrations/001_proposed_schema_improvements.sql) | Original 6-index + optional columns proposal | `EXPLAIN` verified (4 keep, 2 deferred) | Superseded by 002 |
+| [002_four_approved_indexes.sql](../database/migrations/002_four_approved_indexes.sql) | **4 approved additive `BTREE` indexes** (7 column entries) | Verified + rollback verified | **APPLIED & VERIFIED (Phase 7C)** via MySQL Workbench (`11/11` table checksums matched baseline; `EXPLAIN` uses index on `reviews`/`orders`/`enquiries`, `possible_keys` + `FORCE INDEX` confirmed on 14-row `saylo_products`). Rollback SQL preserved inside file. |
+| [003_reviews_product_id_proposal.sql](../database/migrations/003_reviews_product_id_proposal.sql) | `saylo_reviews.product_id` `INT` → `VARCHAR(50) NULL` (no FK yet) | **31-test suite verified + reverted**: `p001`, long ID, legacy `1`, `NULL`, 400 invalid/overlength, 409 pre-mig guard, backup/restore round-trip, and **3 rollback guard checks** (non-numeric, leading-zero, signed 32-bit overflow) | **Awaiting manual execution in MySQL Workbench** (`AdminController::resolveReviewProductId()` is already schema-aware and safe before & after) |
+| [004_consolidate_product_banners_proposal.sql](../database/migrations/004_consolidate_product_banners_proposal.sql) + [tools/migrate_banners.php](../tools/migrate_banners.php) | Migrate 46 banner slots (39 local `/images/` + 7 text-only) into `saylo_products.banners` & sync `products_data.json` | **Verified**: apply, idempotency, conflict/invalid JSON/missing map/missing image rejection, simulated JSON failure DB rollback, post-migration product edits | **Read-only `--dry-run` PASSED** (14/14 ID matches, 46 slots, 39 images, 7 text-only, 0 missing, legacy untouched) — **awaiting explicit approval before `--apply`** |
 
-- **Pre-Phase 7B verified backup:** `storage/backups/sayloherbs_local_pre_phase7b_2026-12-15_125535.sql` (`44,920` bytes, 11 `CREATE TABLE`, 74 `INSERT INTO`, SHA-256 `23f2fea5bd41d580f7702b558ed5b9961fed9c514ce010081275c65392e74e2e`, gitignored).
+## 7. Recommended Migration Execution Order (Existing Installations)
+
+1. Verify full DB SQL backup + separate `storage/data/products_data.json` backup outside `public/`.
+2. Execute **Migration 002** (`002_four_approved_indexes.sql`) in MySQL Workbench / DBA session *(done on `sayloherbs_local`)*.
+3. Deploy application code containing `ProductBannerService` + schema-aware `AdminController` (protects banners immediately even before Migration 004).
+4. Run **Migration 004** dry-run, review report, then `--apply` (`php tools/migrate_banners.php --target-db=<db> --apply`).
+5. Execute **Migration 003** (`003_reviews_product_id_proposal.sql`) in MySQL Workbench / DBA session (verify all 3 rollback guard queries if ever reverting to `INT`).
+6. Update canonical `database/schema/schema.sql` once Migrations 003 and 004 are applied locally.
+
+- **Pre-Phase 7C verified backups (gitignored):**
+  - DB dump: `storage/backups/sayloherbs_local_pre_phase7c_2026-12-15_133515.sql` (`45,131 B`, SHA-256 `e7fab78ba59cd14414fd5f2c4c42c964d93dee68012b85cd85f62fa1fc7a6782`, 11 `CREATE TABLE`, 74 `INSERT INTO`, 4 `idx_saylo_` indexes)
+  - `products_data.json`: `storage/backups/products_data_pre_phase7c_2026-12-15_133515.json` (`13,394 B`, SHA-256 `9b7832be56fa9a6b3d3fecd482d6b676824e1dab7c8264c93eed8e32108d04d5`)
+- **Pre-Phase 7B backup (preserved):** `storage/backups/sayloherbs_local_pre_phase7b_2026-12-15_125535.sql` (`44,920 B`).
 - **DDL atomicity reminder:** MySQL `ALTER TABLE` performs an implicit commit and is **not** transactionally reversible; use the explicit `DROP INDEX` statements inside `002_four_approved_indexes.sql` to roll back.
 - **Confirmed `saylo_dev` grants:** `SELECT, INSERT, UPDATE, DELETE ON sayloherbs_local.*` only (correctly least-privilege).
 - **Risks:** Brief metadata lock on `ALTER TABLE` (negligible at current row counts; < 50 ms). Zero data loss risk for additive indexes.

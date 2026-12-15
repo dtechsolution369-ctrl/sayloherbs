@@ -6,10 +6,12 @@ namespace App\Controllers;
 use App\Helpers\Logger;
 use App\Helpers\Response;
 use App\Middleware\Auth;
+use App\Services\ProductBannerService;
 use App\Services\SettingsService;
 use App\Services\UploadService;
 use PDO;
 use RuntimeException;
+use Throwable;
 
 /**
  * Handles authenticated admin endpoints with session + CSRF enforcement.
@@ -146,36 +148,95 @@ class AdminController
             Response::err('Product name is required.');
         }
 
-        $cleanBanners = [];
-        if (isset($body['banners']) && is_array($body['banners'])) {
-            foreach (array_slice($body['banners'], 0, 4) as $b) {
-                if (!is_array($b)) {
-                    continue;
-                }
-                $bImgRaw = (string) ($b['img'] ?? '');
-                $cleanBanners[] = [
-                    'img' => str_starts_with($bImgRaw, 'data:') ? '' : Response::cleanUrl($bImgRaw, true),
-                    'txt' => Response::cleanString($b['txt'] ?? '', 500),
-                ];
+        $existingStmt = $this->db->prepare('SELECT banners FROM saylo_products WHERE id = ?');
+        $existingStmt->execute([$id]);
+        $existingRow = $existingStmt->fetch(PDO::FETCH_ASSOC);
+
+        $productsJsonPath = (string) $this->config['products_json'];
+        try {
+            $existingJsonById = ProductBannerService::readProductsJsonById($productsJsonPath);
+        } catch (RuntimeException $e) {
+            Logger::error('Blocked saveProduct due to unreadable products JSON snapshot', ['error' => $e->getMessage()]);
+            Response::err('Unable to read existing products snapshot; aborting save to prevent data loss.', 500);
+        }
+
+        $dbBanners = [];
+        if ($existingRow !== false) {
+            try {
+                $dbBanners = ProductBannerService::decodeExisting($existingRow['banners'] ?? null);
+            } catch (RuntimeException $e) {
+                Logger::error('Existing DB banner JSON corrupted', ['product_id' => $id]);
+                Response::err('Existing product banners data is invalid JSON; repair before editing.', 409);
             }
         }
-        $bannersJson = json_encode($cleanBanners, JSON_UNESCAPED_UNICODE) ?: '[]';
+        $legacyJsonBanners = [];
+        if (isset($existingJsonById[$id]['banners'])) {
+            try {
+                $legacyJsonBanners = ProductBannerService::decodeExisting($existingJsonById[$id]['banners']);
+            } catch (RuntimeException) {
+                $legacyJsonBanners = [];
+            }
+        }
 
-        $stmt = $this->db->prepare(
-            "INSERT INTO saylo_products
-                (id, name, cat, price, mrp, icon, main_img, description, about, how_to_use, ingredients, benefits, status, rating, banners)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-             ON DUPLICATE KEY UPDATE
-                name = VALUES(name), cat = VALUES(cat), price = VALUES(price), mrp = VALUES(mrp),
-                icon = VALUES(icon), main_img = VALUES(main_img), description = VALUES(description),
-                about = VALUES(about), how_to_use = VALUES(how_to_use), ingredients = VALUES(ingredients),
-                benefits = VALUES(benefits), status = VALUES(status), rating = VALUES(rating), banners = VALUES(banners)"
-        );
-        $stmt->execute([$id, $name, $cat, $price, $mrp, $icon, $img, $desc, $about, $how, $ings, $bens, $status, $rating, $bannersJson]);
+        $effectiveExisting = ProductBannerService::hasPopulatedSlot($dbBanners)
+            ? $dbBanners
+            : $legacyJsonBanners;
+        $hasExistingPopulated = ProductBannerService::hasPopulatedSlot($effectiveExisting);
+        $allowClear = !empty($body['allow_clear_banners']);
+        $bannersPreserved = false;
 
-        $this->syncProductsJsonFile();
-        Logger::info('Product saved', ['product_id' => $id]);
-        Response::ok(['id' => $id]);
+        if (!array_key_exists('banners', $body)) {
+            // Omitted banners field: always preserve existing DB (or unmigrated legacy JSON) banners.
+            $cleanBanners = $effectiveExisting !== []
+                ? $effectiveExisting
+                : [['img' => '', 'txt' => ''], ['img' => '', 'txt' => ''], ['img' => '', 'txt' => ''], ['img' => '', 'txt' => '']];
+            $bannersPreserved = $hasExistingPopulated;
+        } else {
+            try {
+                $cleanBanners = ProductBannerService::normalizeBanners($body['banners'], false);
+            } catch (RuntimeException $e) {
+                Response::err($e->getMessage(), 400);
+            }
+
+            if ($hasExistingPopulated && !ProductBannerService::hasPopulatedSlot($cleanBanners) && !$allowClear) {
+                Logger::warning('Prevented silent wipe of product banners', ['product_id' => $id]);
+                Response::err('Refusing to clear existing product banners without explicit allow_clear_banners confirmation.', 409);
+            }
+        }
+
+        $bannersJson = json_encode($cleanBanners, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '[]';
+        $clearedIds = $allowClear ? [$id] : [];
+
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare(
+                "INSERT INTO saylo_products
+                    (id, name, cat, price, mrp, icon, main_img, description, about, how_to_use, ingredients, benefits, status, rating, banners)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 ON DUPLICATE KEY UPDATE
+                    name = VALUES(name), cat = VALUES(cat), price = VALUES(price), mrp = VALUES(mrp),
+                    icon = VALUES(icon), main_img = VALUES(main_img), description = VALUES(description),
+                    about = VALUES(about), how_to_use = VALUES(how_to_use), ingredients = VALUES(ingredients),
+                    benefits = VALUES(benefits), status = VALUES(status), rating = VALUES(rating), banners = VALUES(banners)"
+            );
+            $stmt->execute([$id, $name, $cat, $price, $mrp, $icon, $img, $desc, $about, $how, $ings, $bens, $status, $rating, $bannersJson]);
+
+            $export = $this->buildProductsExportPayload($existingJsonById, $clearedIds, null);
+            ProductBannerService::atomicWriteJsonFile($productsJsonPath, $export);
+            $this->db->commit();
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+                Logger::error('Product save rolled back due to sync/DB failure', ['product_id' => $id, 'error' => $e->getMessage()]);
+                Response::err('Failed to save product and synchronize snapshot. No changes were committed.', 500);
+            }
+            $recovery = ProductBannerService::writeRecoveryCopy((string) ($this->config['backups_dir'] ?? ''), $export ?? []);
+            Logger::error('Product DB committed but snapshot commit/sync failed', ['product_id' => $id, 'recovery' => $recovery, 'error' => $e->getMessage()]);
+            Response::err('Product saved with snapshot sync error; recovery copy saved.', 500);
+        }
+
+        Logger::info('Product saved', ['product_id' => $id, 'banners_preserved' => $bannersPreserved]);
+        Response::ok(['id' => $id, 'banners_preserved' => $bannersPreserved]);
     }
 
     /** @param array<string, mixed> $body */
@@ -189,12 +250,33 @@ class AdminController
             Response::err('Product ID is required.');
         }
 
-        $stmt = $this->db->prepare('DELETE FROM saylo_products WHERE id = ?');
-        $stmt->execute([$id]);
+        $productsJsonPath = (string) $this->config['products_json'];
+        try {
+            $existingJsonById = ProductBannerService::readProductsJsonById($productsJsonPath);
+        } catch (RuntimeException $e) {
+            Logger::error('Blocked deleteProduct due to unreadable products JSON snapshot', ['error' => $e->getMessage()]);
+            Response::err('Unable to read existing products snapshot; aborting delete.', 500);
+        }
 
-        $this->syncProductsJsonFile();
-        Logger::info('Product deleted', ['product_id' => $id, 'deleted' => $stmt->rowCount()]);
-        Response::ok(['deleted' => $stmt->rowCount()]);
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare('DELETE FROM saylo_products WHERE id = ?');
+            $stmt->execute([$id]);
+            $deleted = $stmt->rowCount();
+
+            $export = $this->buildProductsExportPayload($existingJsonById, [], $id);
+            ProductBannerService::atomicWriteJsonFile($productsJsonPath, $export);
+            $this->db->commit();
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            Logger::error('Product delete failed and rolled back', ['product_id' => $id, 'error' => $e->getMessage()]);
+            Response::err('Failed to delete product and synchronize snapshot.', 500);
+        }
+
+        Logger::info('Product deleted', ['product_id' => $id, 'deleted' => $deleted]);
+        Response::ok(['deleted' => $deleted]);
     }
 
     /** @param array<string, mixed> $body */
@@ -208,31 +290,42 @@ class AdminController
             Response::err('Invalid products payload.');
         }
         $file = (string) $this->config['products_json'];
-        $dir = dirname($file);
-        if (!is_dir($dir)) {
-            @mkdir($dir, 0750, true);
+        try {
+            $existingJsonById = ProductBannerService::readProductsJsonById($file);
+        } catch (RuntimeException $e) {
+            Response::err($e->getMessage(), 500);
         }
+
+        $allowClear = !empty($body['allow_clear_banners']);
         $sanitized = [];
         foreach ($prods as $item) {
             if (!is_array($item)) {
                 continue;
             }
-            $banners = [];
-            if (isset($item['banners']) && is_array($item['banners'])) {
-                foreach (array_slice($item['banners'], 0, 4) as $b) {
-                    if (!is_array($b)) {
-                        continue;
-                    }
-                    $bImg = (string) ($b['img'] ?? '');
-                    $banners[] = [
-                        'img' => str_starts_with($bImg, 'data:') ? '' : Response::cleanUrl($bImg, true),
-                        'txt' => Response::cleanString($b['txt'] ?? '', 500),
-                    ];
+            $pid = preg_replace('/[^a-zA-Z0-9_-]/', '', Response::cleanString($item['id'] ?? '', 50)) ?: '';
+            $existingBanners = [];
+            if ($pid !== '' && isset($existingJsonById[$pid]['banners'])) {
+                try {
+                    $existingBanners = ProductBannerService::decodeExisting($existingJsonById[$pid]['banners']);
+                } catch (RuntimeException) {
+                    $existingBanners = [];
+                }
+            }
+            if (!array_key_exists('banners', $item)) {
+                $banners = $existingBanners !== [] ? $existingBanners : [['img' => '', 'txt' => ''], ['img' => '', 'txt' => ''], ['img' => '', 'txt' => ''], ['img' => '', 'txt' => '']];
+            } else {
+                try {
+                    $banners = ProductBannerService::normalizeBanners($item['banners'], false);
+                } catch (RuntimeException $e) {
+                    Response::err($e->getMessage(), 400);
+                }
+                if (ProductBannerService::hasPopulatedSlot($existingBanners) && !ProductBannerService::hasPopulatedSlot($banners) && !$allowClear) {
+                    Response::err("Refusing to clear existing banners for product '{$pid}' without allow_clear_banners.", 409);
                 }
             }
             $mainRaw = (string) ($item['mainImg'] ?? $item['main_img'] ?? '');
             $sanitized[] = [
-                'id' => preg_replace('/[^a-zA-Z0-9_-]/', '', Response::cleanString($item['id'] ?? '', 50)) ?: '',
+                'id' => $pid,
                 'name' => Response::cleanString($item['name'] ?? '', 200),
                 'cat' => Response::cleanString($item['cat'] ?? '', 100),
                 'price' => max(0.0, (float) ($item['price'] ?? 0)),
@@ -249,8 +342,10 @@ class AdminController
                 'banners' => $banners,
             ];
         }
-        $json = json_encode($sanitized, JSON_UNESCAPED_UNICODE);
-        if ($json === false || file_put_contents($file, $json, LOCK_EX) === false) {
+        try {
+            ProductBannerService::atomicWriteJsonFile($file, $sanitized);
+        } catch (RuntimeException $e) {
+            Logger::error('saveProductsFile atomic write failed', ['error' => $e->getMessage()]);
             Response::err('Failed to write products snapshot.', 500);
         }
         Response::ok(['saved' => count($sanitized)]);
@@ -557,7 +652,7 @@ class AdminController
 
         $id = (int) ($body['id'] ?? 0);
         $name = Response::cleanString($body['name'] ?? $body['customer_name'] ?? '', 255);
-        $productId = isset($body['product_id']) && is_numeric($body['product_id']) ? (int) $body['product_id'] : null;
+        $productId = $this->resolveReviewProductId($body['product_id'] ?? null);
         $rating = max(1, min(5, (int) ($body['stars'] ?? $body['rating'] ?? 5)));
         $reviewText = Response::cleanString($body['text'] ?? $body['review'] ?? '', 2000);
         $status = in_array($body['status'] ?? 'approved', ['approved', 'pending', 'rejected'], true) ? (string) $body['status'] : 'approved';
@@ -680,12 +775,97 @@ class AdminController
         Response::ok(compact('orders', 'customers', 'products', 'enquiries', 'reviews', 'recent', 'top'));
     }
 
-    private function syncProductsJsonFile(): void
+    /**
+     * Schema-aware validation for saylo_reviews.product_id (Migration 003).
+     * Supports string saylo_products.id values once VARCHAR(50), legacy numeric
+     * IDs, and NULL, without silently coercing valid string IDs into NULL.
+     */
+    private function resolveReviewProductId(mixed $raw): int|string|null
+    {
+        if ($raw === null) {
+            return null;
+        }
+        $trimmed = is_int($raw) ? (string) $raw : trim((string) $raw);
+        if ($trimmed === '') {
+            return null;
+        }
+        if (strlen($trimmed) > 50 || !preg_match('/^[a-zA-Z0-9_-]+$/', $trimmed)) {
+            Response::err('Invalid product_id format or length (max 50 alphanumeric, hyphen, underscore).', 400);
+        }
+
+        $colInfo = $this->db->query("SHOW COLUMNS FROM `saylo_reviews` LIKE 'product_id'")->fetch(PDO::FETCH_ASSOC);
+        $colType = strtolower((string) ($colInfo['Type'] ?? 'int'));
+        $isVarchar = str_contains($colType, 'char') || str_contains($colType, 'text');
+        $isNumeric = ctype_digit($trimmed);
+
+        // If non-numeric string ID, verify product exists in saylo_products
+        if (!$isNumeric) {
+            $exists = $this->db->prepare('SELECT 1 FROM saylo_products WHERE id = ? LIMIT 1');
+            $exists->execute([$trimmed]);
+            if ($exists->fetchColumn() === false) {
+                Response::err('Referenced product_id does not exist in saylo_products.', 400);
+            }
+            if (!$isVarchar) {
+                Response::err('String product_id requires Migration 003 (saylo_reviews.product_id VARCHAR(50)).', 409);
+            }
+            return $trimmed;
+        }
+
+        // Numeric value: allow existing saylo_products numeric ID, legacy products.id, or '0' only when legacy int column.
+        $intVal = (int) $trimmed;
+        $inSaylo = $this->db->prepare('SELECT 1 FROM saylo_products WHERE id = ? LIMIT 1');
+        $inSaylo->execute([$trimmed]);
+        $found = $inSaylo->fetchColumn() !== false;
+        if (!$found) {
+            try {
+                $inLegacy = $this->db->prepare('SELECT 1 FROM products WHERE id = ? LIMIT 1');
+                $inLegacy->execute([$intVal]);
+                $found = $inLegacy->fetchColumn() !== false;
+            } catch (Throwable) {
+                $found = false;
+            }
+        }
+        if (!$found && $intVal !== 0) {
+            Response::err('Referenced numeric product_id was not found.', 400);
+        }
+        return $isVarchar ? $trimmed : $intVal;
+    }
+
+    /**
+     * Build the products_data.json export array from saylo_products while preserving
+     * any unmigrated legacy banners still living inside $existingJsonById.
+     *
+     * @param array<string, array<string, mixed>> $existingJsonById
+     * @param string[] $allowClearIds
+     * @return array<int, array<string, mixed>>
+     */
+    private function buildProductsExportPayload(array $existingJsonById, array $allowClearIds, ?string $deletedId): array
     {
         $rows = $this->db->query('SELECT * FROM saylo_products ORDER BY created_at ASC')->fetchAll(PDO::FETCH_ASSOC);
-        $export = array_map(static function (array $p): array {
-            $banners = json_decode((string) ($p['banners'] ?? '[]'), true);
-            return [
+        $export = [];
+        foreach ($rows as $p) {
+            $pid = (string) $p['id'];
+            if ($deletedId !== null && $pid === $deletedId) {
+                continue;
+            }
+            $dbBanners = ProductBannerService::decodeExisting($p['banners'] ?? null);
+            $legacyBanners = [];
+            if (isset($existingJsonById[$pid]['banners'])) {
+                try {
+                    $legacyBanners = ProductBannerService::decodeExisting($existingJsonById[$pid]['banners']);
+                } catch (RuntimeException) {
+                    $legacyBanners = [];
+                }
+            }
+            $shouldPreserveLegacy = !ProductBannerService::hasPopulatedSlot($dbBanners)
+                && ProductBannerService::hasPopulatedSlot($legacyBanners)
+                && !in_array($pid, $allowClearIds, true);
+
+            $finalBanners = $shouldPreserveLegacy
+                ? $legacyBanners
+                : ($dbBanners !== [] ? $dbBanners : [['img' => '', 'txt' => ''], ['img' => '', 'txt' => ''], ['img' => '', 'txt' => ''], ['img' => '', 'txt' => '']]);
+
+            $export[] = [
                 'id' => $p['id'],
                 'name' => $p['name'],
                 'cat' => $p['cat'],
@@ -700,13 +880,9 @@ class AdminController
                 'benefits' => $p['benefits'],
                 'status' => $p['status'],
                 'rating' => $p['rating'],
-                'banners' => is_array($banners) ? $banners : [],
+                'banners' => $finalBanners,
             ];
-        }, $rows);
-
-        $file = (string) $this->config['products_json'];
-        if (is_dir(dirname($file))) {
-            @file_put_contents($file, json_encode($export, JSON_UNESCAPED_UNICODE), LOCK_EX);
         }
+        return $export;
     }
 }

@@ -30,6 +30,14 @@
 | Low | Browser Back button (bfcache) could potentially flash stale admin HTML after logout. | Added `no-cache`/`no-store` meta tags to `public/saylo_admin.html` and `pageshow` (`e.persisted`) session re-check in `admin-main.js`. |
 | Low | `productModal` lacked an MRP input, causing edits to overwrite distinct MRP values with sale price. | Added `pm-mrp` input and preserved existing `mrp` on edits. |
 
+## Phase 7C Data-Loss & Integrity Hardening (2026-12-15)
+
+| Severity | Finding | Remediation |
+|---|---|---|
+| Critical | `AdminController::saveProduct()` called `syncProductsJsonFile()` unconditionally, risking silent wipe of all 46 unmigrated legacy banner entries in `storage/data/products_data.json` on any product edit. | Added `ProductBannerService`: preserves omitted/legacy banners, rejects non-array/invalid JSON (`400`), blocks silent clearing of populated banners without explicit `allow_clear_banners: true` (`409`), uses DB transactions + `flock`/temp-file/rename atomic JSON sync with recovery snapshot copy on post-commit error, and adds confirmation prompt in `admin-data.js`. |
+| Medium | `AdminController::saveReview()` silently coerced valid non-numeric string `product_id` values (`'p001'`) to `NULL`. | Added schema-aware `resolveReviewProductId()`: validates format (`<=50`, `/^[a-zA-Z0-9_-]+$/`) and DB existence; returns `409` if column is still `INT`, stores string IDs verbatim once Migration 003 (`VARCHAR(50) NULL`) is applied. |
+| Low | `IMAGE_OPT_ENABLED=false` did not disable the hardcoded `.webp` loader logo inside static `public/index.html`. | Restored plain `<img>` in `public/index.html` and added `public/index.php` (`DirectoryIndex index.php index.html` in `public/.htaccess`) so `IMAGE_OPT_ENABLED=false` produces zero `.webp` references across the entire storefront. |
+
 ## Remaining Risks Requiring Company Action
 
 1. **Rotate credentials before production deployment:** Rotate DB password (`config/saylo_config.php` / Hostinger) and admin password (via Admin Settings or `ADMIN_PASSWORD_HASH` in `.env`). Note: `saylo_settings_backup_20261205` may retain an older plaintext snapshot in `sayloherbs_local`.

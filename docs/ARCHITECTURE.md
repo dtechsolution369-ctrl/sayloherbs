@@ -5,7 +5,7 @@
 ```text
 Browser (Storefront / Admin)
   ├── Static Assets: public/assets/{css,js}/, public/images/
-  ├── Public Pages:  public/index.html, public/saylo_admin.html
+  ├── Public Pages:  public/index.php (loader WebP kill-switch wrapper) → public/index.html (non-WebP fallback), public/saylo_admin.html
   ├── API Router:    public/saylo_api.php?action=<name>
   │     └── boots config/app.php (PSR-4 autoloader + .env + Logger)
   │     └── connects via config/database.php (PDO)
@@ -27,6 +27,7 @@ Browser (Storefront / Admin)
 - `css/components.css` — Product cards, side panel, offer card, trust/why, YouTube videos & modal, testimonials, AI assistant, reviews, business forms, WhatsApp popup, order modal, about section.
 - `css/responsive.css` — Media queries preserving original cascade order.
 - `js/api.js` — `WA`, `API_URL`, `escapeHtml()`, `safeAssetUrl()`, `safeExternalUrl()`, `getYtId()`, cached `fetchPublicData()`.
+- `js/image-opt.js` — Manifest-driven `<picture>` WebP renderer (`safeOptimizedUrl()`, `ImageOpt.pictureHtml()`, `createPictureElement()`, capture-phase 404 fallback to original PNG/JPEG).
 - `js/banners.js` — Hero banner slider (`#customBanner` + text-slide fallback), safe title formatter.
 - `js/products.js` — Product catalog rendering, category filtering, quick-view side panel, WhatsApp sharing.
 - `js/ui.js` — Loader, site settings hydration, YouTube videos, testimonials slider, AI health assistant, mobile nav, order modal, business forms, reviews, WhatsApp chat popup, newsletter, scroll reveal.
@@ -46,7 +47,9 @@ Browser (Storefront / Admin)
 - `Helpers/Logger.php` — Structured JSONL logger writing to `storage/logs/app.log` with automatic secret-key redaction.
 - `Helpers/Response.php` — Security headers, strict origin-allowlisted CORS, JSON `ok()`/`err()`, method enforcement, sanitization/URL/YouTube validators.
 - `Middleware/Auth.php` — Hardened session cookie (`HttpOnly`, `SameSite=Lax`, `Secure` on HTTPS, `use_strict_mode`), idle/absolute timeouts, session ID regeneration, CSRF tokens, hashed-IP login rate limiting.
-- `Services/SettingsService.php` — `saylo_settings` accessors including batched `getMany()` (collapses 11 settings queries into 1 on `public_data`) + `password_verify()` with seamless legacy plaintext-to-hash upgrade on login.
+- `Services/ProductBannerService.php` — Strict 4-slot banner validation/normalization, legacy URL mapping, populated-slot detection, advisory-locked atomic JSON replacement (`flock` + temp write + verify + `rename`), and recovery snapshot writer.
+- `Services/ImageOptimizationService.php` — Manifest loader with on-disk `is_file()` verification, traversal rejection, and `IMAGE_OPT_ENABLED` kill-switch (also honored by `public/index.php` for the static loader logo).
+- `Services/SettingsService.php` — `saylo_settings` accessors including batched `getMany()` (collapses 12 settings queries into 1 on `public_data`) + `password_verify()` with seamless legacy plaintext-to-hash upgrade on login.
 - `Services/UploadService.php` — Strict MIME (`finfo`), `getimagesize()`, allowlisted extension mapping, random filenames, traversal checks.
 - `Services/BackupService.php` — Private-storage JSON backups, retention limit (10), `MAIL_ENABLED=false` guard, excludes `admin_password`/`backup_email` from exports and preserves them across restore, pre-flight table/column validation, atomic InnoDB transactional restore preserving string primary keys.
 

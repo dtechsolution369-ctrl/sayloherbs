@@ -29,8 +29,24 @@
 -- ALTER TABLE `saylo_reviews`
 --   ADD INDEX `idx_saylo_reviews_product_status` (`product_id`, `status`);
 
--- Explicit rollback (ONLY safe if no non-numeric string product_ids were inserted):
+-- Explicit rollback (SAFETY: NEVER silently coerce or discard string IDs!):
+-- Run ALL 4 read-only checks below; proceed ONLY if EVERY check returns 0 rows.
+--
+-- Check 1: Non-numeric values (e.g. 'p001', 'abc', '')
 -- SELECT id, product_id FROM `saylo_reviews`
 --  WHERE product_id IS NOT NULL AND product_id NOT REGEXP '^[0-9]+$';
+--
+-- Check 2: Leading-zero lossy conversions (e.g. '007' -> 7 loses formatting)
+-- SELECT id, product_id FROM `saylo_reviews`
+--  WHERE product_id IS NOT NULL
+--    AND product_id REGEXP '^0[0-9]+$';
+--
+-- Check 3: Signed 32-bit INT overflow (> 2147483647 or < -2147483648)
+-- SELECT id, product_id FROM `saylo_reviews`
+--  WHERE product_id IS NOT NULL
+--    AND product_id REGEXP '^[0-9]+$'
+--    AND (CHAR_LENGTH(product_id) > 10 OR CAST(product_id AS DECIMAL(30,0)) > 2147483647);
+--
+-- Only when Checks 1, 2, AND 3 all return 0 rows:
 -- ALTER TABLE `saylo_reviews`
 --   MODIFY COLUMN `product_id` INT NULL DEFAULT NULL;

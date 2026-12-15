@@ -22,11 +22,9 @@
   }
 }
 
-/* Tablet & desktop layout */
+/* Tablet & desktop grid layout */
 @media (min-width: 768px) {
-  nav.desk { display: flex; }
   .hdr-wa { display: flex; }
-  .ham { display: none; }
   .h-title { font-size: 2.8rem; }
   .prods-grid { grid-template-columns: repeat(4, 1fr); }
   .why-grid { grid-template-columns: repeat(3, 1fr); }
@@ -41,15 +39,42 @@
   .offer-sec { padding: 0 32px 36px; }
 }
 
+/* Desktop inline nav (prevents header/WhatsApp button clipping at 768px–1023px) */
+@media (min-width: 1024px) {
+  nav.desk { display: flex; gap: 13px; }
+  nav.desk a { font-size: .71rem; }
+  .hdr { padding: 0 16px; gap: 10px; }
+  .hdr-btns { gap: 7px; }
+  .hdr-wa { padding: 7px 13px; font-size: .7rem; }
+  #syncBtn { padding: 5px 10px !important; font-size: .65rem !important; }
+  .ham { display: none; }
+}
+
+/* Wide desktop relaxed spacing */
+@media (min-width: 1200px) {
+  nav.desk { gap: 20px; }
+  nav.desk a { font-size: .75rem; }
+  .hdr { padding: 0 20px; gap: 12px; }
+  .hdr-btns { gap: 9px; }
+  .hdr-wa { padding: 8px 18px; font-size: .72rem; }
+}
+
 /* Hide mobile sticky bar & reposition back-to-top on desktop */
 @media (min-width: 769px) {
   .sticky-bar { display: none !important; }
   #bttBtn { bottom: 24px; left: auto; right: 24px; }
 }
 
-/* Mobile product card layout overrides */
+/* Mobile product card & narrow topbar overflow guard */
 @media (max-width: 767px) {
   .prods-grid { gap: 12px; }
   .pc-wrap { height: 360px; }
   .pc-img { height: 180px; }
+}
+@media (max-width: 420px) {
+  .topbar { padding: 6px 10px; gap: 6px; overflow: hidden; }
+  .tb-left { gap: 6px; min-width: 0; overflow: hidden; }
+  .tb-chip { font-size: .56rem; white-space: nowrap; }
+  .tb-chip:nth-child(3) { display: none; }
+  .tb-phone { font-size: .62rem; padding: 4px 9px; }
 }

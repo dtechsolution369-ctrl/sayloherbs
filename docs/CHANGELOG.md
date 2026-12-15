@@ -2,6 +2,15 @@
 
 ## [Unreleased — Branch `modernize/phase4-5`] — 2026-12-15
 
+### Phase 7C — Migration 002 Verified, Banner Data-Loss Fix, Migrations 003/004 & UI Polish — 2026-12-15
+- Independently verified **Migration 002** applied locally (4 `BTREE` indexes, 7 column entries, `11/11` table checksums matched baseline, `EXPLAIN` verified); created fresh pre-7C DB (`45,131 B`) & `products_data.json` (`13,394 B`) backups (gitignored).
+- Added `app/Services/ProductBannerService.php` and hardened `AdminController::{saveProduct,deleteProduct,saveProductsFile}` + `public/assets/js/admin/admin-data.js` to permanently prevent silent banner loss (preserves omitted/legacy banners, rejects invalid JSON `400`, blocks silent wipe `409` without `allow_clear_banners: true`, DB transaction + `flock`/temp-file/rename atomic JSON sync with recovery copy).
+- Added `tools/migrate_banners.php` (fail-closed Migration 004 CLI with `--dry-run`/`--apply`, legacy consistency check, idempotency, transactional rollback); verified all scenarios on `sayloherbs_test` and passed read-only dry-run on `sayloherbs_local` (**14/14** ID matches, 46 slots, 39 images, 7 text-only, 0 missing).
+- Added schema-aware `AdminController::resolveReviewProductId()` for **Migration 003** (`409` before VARCHAR, full string-ID support & existence/format/length validation after) and strengthened `003_reviews_product_id_proposal.sql` with 3 rollback guard queries (non-numeric, leading-zero, signed 32-bit overflow).
+- Added `public/index.php` (`DirectoryIndex index.php index.html` in `public/.htaccess`) and reverted `public/index.html` loader logo to plain `<img>` so `IMAGE_OPT_ENABLED=false` disables WebP uniformly across the entire storefront (0 `.webp` refs).
+- Fixed responsive navbar clipping (`768–1024px`) and `360px` topbar overflow in `public/assets/css/responsive.css`; verified across 6 viewports (`360/390/768/1024/1280/1440px`) + `Mr Patil` / YouTube thumbnail real-image rendering.
+- Added `tests/phase7c_migrations_test.php` (`31/31` passed) and expanded `tests/image_opt_test.php` (`20/20` passed); re-verified `79/79` regression, `83/83` E2E, `11/11` JS image-opt, `27/27` PHP lint, `11/11` JS lint, `161/161` original image checksums, and `11/11` `sayloherbs_local` table checksums intact.
+
 ### Phase 7B — Local WebP Rollout, Tooling & Database Refinement — 2026-12-15
 - Created and verified pre-rollout `sayloherbs_local` SQL backup in `storage/backups/` (`44,920` bytes, 11 `CREATE TABLE`, 74 `INSERT INTO`, SHA-256 verified, gitignored).
 - Added reproducible image optimization workflow: `tools/requirements-images.txt`, `tools/export_image_refs.php` (`--map-legacy-host` local-only normalizer), and `tools/optimize_images.py` (incremental SHA-256 skip, `--validate-only`, deterministic filenames, alpha preservation).
