@@ -1,0 +1,481 @@
+/* ============================================================
+ * Saylo Herbs India — Admin Settings, Media & Backups (admin-settings.js)
+ * Authenticated CSRF uploads & server-synced settings (no plaintext secrets)
+ * ============================================================ */
+
+window._heroBannerImgs = { 1: null, 2: null, 3: null };
+window._pendingLogo = null;
+var _serverSettingsCache = null;
+
+function fetchAdminSettings() {
+  return adminApi('get_settings', null, 'GET').then(function (res) {
+    if (res.ok && res.data) {
+      _serverSettingsCache = res.data;
+      if (res.data.wa) _adminWA = String(res.data.wa);
+      return res.data;
+    }
+    return null;
+  });
+}
+
+/* ── SECURE IMAGE UPLOAD ── */
+function uploadImageToServer(file, previewId, tagId, urlInputId, onSuccess) {
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) {
+    toast('⚠️ Image must be 5 MB or smaller');
+    return;
+  }
+  var preview = document.getElementById(previewId);
+  var tag = document.getElementById(tagId);
+  if (preview) preview.style.display = 'block';
+  if (tag) tag.style.opacity = '0.4';
+
+  var formData = new FormData();
+  formData.append('image', file);
+  toast('⏳ Uploading image...');
+
+  adminApi('upload_image', formData, 'POST')
+    .then(function (res) {
+      if (tag) tag.style.opacity = '1';
+      var imgUrl = (res.ok && res.data && res.data.url) ? res.data.url : '';
+      if (imgUrl) {
+        if (tag) tag.src = imgUrl;
+        if (urlInputId) {
+          var inp = document.getElementById(urlInputId);
+          if (inp) inp.value = imgUrl;
+        }
+        if (onSuccess) onSuccess(imgUrl);
+        toast('✅ Image uploaded securely');
+      } else {
+        if (preview) preview.style.display = 'none';
+        toast('❌ Upload failed: ' + (res.error || 'Invalid image'));
+      }
+    })
+    .catch(function () {
+      if (tag) tag.style.opacity = '1';
+      if (preview) preview.style.display = 'none';
+      toast('❌ Upload connection error');
+    });
+}
+
+function handleImgUpload(input) {
+  if (!input.files || !input.files[0]) return;
+  uploadImageToServer(input.files[0], 'pm-img-preview', 'pm-img-tag', 'pm-mainimg');
+  input.value = '';
+}
+function previewMainImgUrl() {
+  var url = document.getElementById('pm-mainimg').value.trim();
+  var prev = document.getElementById('pm-img-preview');
+  var tag = document.getElementById('pm-img-tag');
+  var safe = adminSafeAssetUrl(url);
+  if (safe) { tag.src = safe; prev.style.display = 'block'; }
+  else { prev.style.display = 'none'; }
+}
+function previewMainImg() { previewMainImgUrl(); }
+function clearProductImg() {
+  document.getElementById('pm-mainimg').value = '';
+  document.getElementById('pm-img-preview').style.display = 'none';
+  document.getElementById('pm-img-tag').src = '';
+}
+function handleBannerUpload(input, n) {
+  if (!input.files || !input.files[0]) return;
+  uploadImageToServer(input.files[0], 'b' + n + '-preview', 'b' + n + '-img-tag', 'b' + n + '-img');
+  input.value = '';
+}
+function bannerUrlChange(n) {
+  var safe = adminSafeAssetUrl(document.getElementById('b' + n + '-img').value.trim());
+  var prev = document.getElementById('b' + n + '-preview');
+  var tag = document.getElementById('b' + n + '-img-tag');
+  if (safe) { tag.src = safe; prev.style.display = 'block'; }
+  else { prev.style.display = 'none'; }
+}
+function clearBanner(n) {
+  document.getElementById('b' + n + '-img').value = '';
+  document.getElementById('b' + n + '-preview').style.display = 'none';
+  document.getElementById('b' + n + '-img-tag').src = '';
+}
+
+/* ── LOGO & BRANDING ── */
+function loadLogoPage() {
+  fetchAdminSettings().then(function (s) {
+    var logoUrl = s ? adminSafeAssetUrl(s.logo_url || '') : '';
+    var box = document.getElementById('logo-preview-box');
+    var img = document.getElementById('logo-preview-img');
+    var inp = document.getElementById('logo-url-inp');
+    if (logoUrl) {
+      if (img) img.src = logoUrl;
+      if (box) box.style.display = 'block';
+      if (inp) inp.value = logoUrl;
+      window._pendingLogo = logoUrl;
+    } else {
+      if (box) box.style.display = 'none';
+      if (inp) inp.value = '';
+      window._pendingLogo = null;
+    }
+  });
+}
+
+function handleLogoUpload(input) {
+  if (!input.files || !input.files[0]) return;
+  uploadImageToServer(input.files[0], 'logo-preview-box', 'logo-preview-img', 'logo-url-inp', function (url) {
+    window._pendingLogo = url;
+  });
+  input.value = '';
+}
+
+function previewLogoUrl() {
+  var safe = adminSafeAssetUrl(document.getElementById('logo-url-inp').value.trim());
+  var box = document.getElementById('logo-preview-box');
+  var img = document.getElementById('logo-preview-img');
+  if (safe) { img.src = safe; box.style.display = 'block'; window._pendingLogo = safe; }
+  else { box.style.display = 'none'; window._pendingLogo = null; }
+}
+
+function saveLogo() {
+  var url = (window._pendingLogo || document.getElementById('logo-url-inp').value.trim());
+  if (!url) { toast('❌ Upload a logo or enter a valid URL first'); return; }
+  adminApi('save_logo', { logo_url: url }, 'POST').then(function (res) {
+    if (res.ok) toast('✅ Logo saved on server');
+    else toast('⚠️ ' + (res.error || 'Logo save failed'));
+  });
+}
+
+function clearLogo() {
+  if (!confirm('Remove the website logo?')) return;
+  adminApi('save_logo', { clear: true }, 'POST').then(function (res) {
+    if (res.ok) {
+      document.getElementById('logo-preview-box').style.display = 'none';
+      document.getElementById('logo-preview-img').src = '';
+      document.getElementById('logo-url-inp').value = '';
+      window._pendingLogo = null;
+      toast('✅ Logo removed');
+    } else {
+      toast('⚠️ ' + (res.error || 'Failed to clear logo'));
+    }
+  });
+}
+
+/* ── HERO BANNERS ── */
+function loadHeroPage() {
+  fetchAdminSettings().then(function (s) {
+    var hb = (s && s.hero_banners) ? s.hero_banners : {};
+    [1, 2, 3].forEach(function (n) {
+      document.getElementById('h' + n + '-pill-inp').value = hb['h' + n + 'pill'] || '';
+      document.getElementById('h' + n + '-title-inp').value = String(hb['h' + n + 'title'] || '').replace(/<[^>]+>/g, '');
+      document.getElementById('h' + n + '-desc-inp').value = hb['h' + n + 'desc'] || '';
+      var img = adminSafeAssetUrl(hb['h' + n + 'img'] || '');
+      var tag = document.getElementById('h' + n + '-img-tag');
+      var prev = document.getElementById('h' + n + '-img-preview');
+      var inp = document.getElementById('h' + n + '-img-url');
+      if (img) {
+        if (tag) tag.src = img;
+        if (prev) prev.style.display = 'block';
+        if (inp) inp.value = img;
+        window._heroBannerImgs[n] = img;
+      } else {
+        if (prev) prev.style.display = 'none';
+        if (inp) inp.value = '';
+        window._heroBannerImgs[n] = '';
+      }
+    });
+  });
+}
+
+function handleHeroImgUpload(input, n) {
+  if (!input.files || !input.files[0]) return;
+  uploadImageToServer(input.files[0], 'h' + n + '-img-preview', 'h' + n + '-img-tag', 'h' + n + '-img-url', function (url) {
+    window._heroBannerImgs[n] = url;
+  });
+  input.value = '';
+}
+
+function previewHeroUrl(n) {
+  var safe = adminSafeAssetUrl(document.getElementById('h' + n + '-img-url').value.trim());
+  var tag = document.getElementById('h' + n + '-img-tag');
+  var prev = document.getElementById('h' + n + '-img-preview');
+  if (safe) {
+    tag.src = safe;
+    prev.style.display = 'block';
+    window._heroBannerImgs[n] = safe;
+  } else {
+    prev.style.display = 'none';
+    window._heroBannerImgs[n] = '';
+  }
+}
+
+function clearHeroBanner(n) {
+  window._heroBannerImgs[n] = '';
+  document.getElementById('h' + n + '-img-tag').src = '';
+  document.getElementById('h' + n + '-img-preview').style.display = 'none';
+  document.getElementById('h' + n + '-img-url').value = '';
+  toast('Slide ' + n + ' image cleared — click Save All to apply');
+}
+
+function saveHeroBanners() {
+  var hb = {};
+  [1, 2, 3].forEach(function (n) {
+    hb['h' + n + 'pill'] = document.getElementById('h' + n + '-pill-inp').value.trim();
+    hb['h' + n + 'title'] = document.getElementById('h' + n + '-title-inp').value.trim();
+    hb['h' + n + 'desc'] = document.getElementById('h' + n + '-desc-inp').value.trim();
+    hb['h' + n + 'img'] = window._heroBannerImgs[n] !== null
+      ? window._heroBannerImgs[n]
+      : document.getElementById('h' + n + '-img-url').value.trim();
+  });
+
+  adminApi('save_hero_banners', { hero_banners: hb, allow_clear: true }, 'POST').then(function (res) {
+    if (res.ok) {
+      toast('✅ Hero banners saved on server!');
+    } else {
+      toast('⚠️ ' + (res.error || 'Failed to save hero banners'));
+    }
+  });
+}
+
+/* ── SOCIAL LINKS & GENERAL SETTINGS ── */
+function loadSocialFields() {
+  fetchAdminSettings().then(function (s) {
+    if (!s) return;
+    document.getElementById('sl-wa').value = s.wa || '';
+    document.getElementById('sl-yt').value = s.yt || '';
+    document.getElementById('sl-fb').value = s.fb || '';
+    document.getElementById('sl-ig').value = s.ig || '';
+    document.getElementById('sl-tw').value = s.tw || '';
+    document.getElementById('sl-email').value = s.email || '';
+  });
+}
+
+function saveSocialLinks() {
+  var payload = {
+    wa: document.getElementById('sl-wa').value.trim(),
+    yt: document.getElementById('sl-yt').value.trim(),
+    fb: document.getElementById('sl-fb').value.trim(),
+    ig: document.getElementById('sl-ig').value.trim(),
+    tw: document.getElementById('sl-tw').value.trim(),
+    email: document.getElementById('sl-email').value.trim()
+  };
+  adminApi('save_settings', payload, 'POST').then(function (res) {
+    if (res.ok) {
+      if (payload.wa) _adminWA = payload.wa.replace(/\D/g, '');
+      toast('✅ Social links saved to server!');
+    } else {
+      toast('⚠️ ' + (res.error || 'Failed to save links'));
+    }
+  });
+}
+
+function loadSettingsFields() {
+  fetchAdminSettings().then(function (s) {
+    if (!s) return;
+    document.getElementById('set-brand').value = s.brand || 'Saylo Herbs India';
+    document.getElementById('set-tag').value = s.tagline || 'Health With Nature';
+  });
+}
+
+function saveGeneralSettings() {
+  var payload = {
+    brand: document.getElementById('set-brand').value.trim(),
+    tagline: document.getElementById('set-tag').value.trim()
+  };
+  var pw = document.getElementById('set-pw').value;
+  var pw2 = document.getElementById('set-pw2').value;
+  if (pw || pw2) {
+    if (pw.length < 8) { toast('❌ Password must be at least 8 characters'); return; }
+    if (pw !== pw2) { toast('❌ Passwords do not match'); return; }
+    payload.new_password = pw;
+  }
+
+  adminApi('save_settings', payload, 'POST').then(function (res) {
+    if (res.ok) {
+      document.getElementById('set-pw').value = '';
+      document.getElementById('set-pw2').value = '';
+      toast('✅ Settings saved securely!');
+    } else {
+      toast('⚠️ ' + (res.error || 'Failed to save settings'));
+    }
+  });
+}
+
+/* ── ANNOUNCEMENT ── */
+function loadAnnouncement() {
+  fetchAdminSettings().then(function (s) {
+    var ann = (s && s.announcement && s.announcement.text)
+      ? s.announcement
+      : { text: '🌿 Welcome to Saylo Herbs India — 100% Natural Ayurvedic Products', color: '#1B4332', enabled: false };
+    document.getElementById('annText').value = ann.text || '';
+    document.getElementById('annPreview').style.background = ann.color || '#1B4332';
+    document.getElementById('annMarquee').textContent = ann.text || '';
+    var tog = document.getElementById('annToggle');
+    tog.classList.toggle('on', !!ann.enabled);
+    document.getElementById('annStatus').textContent = 'Announcement Bar: ' + (ann.enabled ? 'ON' : 'OFF');
+    document.querySelectorAll('.color-dot').forEach(function (d) {
+      d.classList.toggle('sel', d.dataset.color === (ann.color || '#1B4332'));
+    });
+  });
+}
+function updateAnnPreview() {
+  document.getElementById('annMarquee').textContent = document.getElementById('annText').value || 'Preview text here...';
+}
+function pickAnnColor(el) {
+  document.querySelectorAll('.color-dot').forEach(function (d) { d.classList.remove('sel'); });
+  el.classList.add('sel');
+  document.getElementById('annPreview').style.background = el.dataset.color;
+}
+function toggleAnn() {
+  var t = document.getElementById('annToggle');
+  t.classList.toggle('on');
+  document.getElementById('annStatus').textContent = 'Announcement Bar: ' + (t.classList.contains('on') ? 'ON' : 'OFF');
+}
+function saveAnnouncement() {
+  var selDot = document.querySelector('.color-dot.sel');
+  var payload = {
+    text: document.getElementById('annText').value.trim(),
+    color: selDot ? selDot.dataset.color : '#1B4332',
+    enabled: document.getElementById('annToggle').classList.contains('on')
+  };
+  adminApi('save_announcement', payload, 'POST').then(function (res) {
+    if (res.ok) toast('✅ Announcement saved!');
+    else toast('⚠️ ' + (res.error || 'Failed to save announcement'));
+  });
+}
+
+/* ── ABOUT US & WHATSAPP CHAT (local preview prefs) ── */
+function loadAbout() {
+  var ab = S('saylo_about') || {};
+  document.getElementById('ab-story1').value = ab.story1 || 'Saylo Herbs India was founded with one simple mission — to bring the healing power of pure, authentic Ayurveda to every Indian household.';
+  document.getElementById('ab-story2').value = ab.story2 || 'Every product we create bridges ancient Ayurvedic scripture with modern quality standards — GMP certified, tested, and delivered with complete trust.';
+  document.getElementById('ab-year').value = ab.year || '2013';
+  document.getElementById('ab-prods').value = ab.prods || '25+';
+  document.getElementById('ab-custs').value = ab.custs || '50K+';
+  document.getElementById('ab-dealers').value = ab.dealers || '250+';
+  document.getElementById('ab-b1').value = ab.b1 || 'GMP Certified Manufacturing';
+  document.getElementById('ab-b2').value = ab.b2 || 'FDA Licensed Products';
+  document.getElementById('ab-b3').value = ab.b3 || '100% Natural Ayurvedic Formula';
+  document.getElementById('ab-b4').value = ab.b4 || '20,000+ Happy Customers';
+}
+function saveAbout() {
+  W('saylo_about', {
+    story1: document.getElementById('ab-story1').value,
+    story2: document.getElementById('ab-story2').value,
+    year: document.getElementById('ab-year').value,
+    prods: document.getElementById('ab-prods').value,
+    custs: document.getElementById('ab-custs').value,
+    dealers: document.getElementById('ab-dealers').value,
+    b1: document.getElementById('ab-b1').value,
+    b2: document.getElementById('ab-b2').value,
+    b3: document.getElementById('ab-b3').value,
+    b4: document.getElementById('ab-b4').value
+  });
+  toast('✅ About Us draft saved locally');
+}
+
+function loadWAChat() {
+  var wc = S('saylo_wachat') || {};
+  document.getElementById('wc-name-inp').value = wc.name || 'Saylo Herbs Support';
+  document.getElementById('wc-status-inp').value = wc.status || 'Online';
+  document.getElementById('wc-msg-inp').value = wc.msg || 'Namaste! Aapka swagat hai Saylo Herbs mein.';
+  document.getElementById('wc-q1-inp').value = wc.q1 || 'Product info chahiye';
+  document.getElementById('wc-q2-inp').value = wc.q2 || 'Order karna hai';
+  document.getElementById('wc-q3-inp').value = wc.q3 || 'Kaunsa product lu apni problem ke liye?';
+  document.getElementById('wc-q4-inp').value = wc.q4 || 'Delivery info chahiye';
+}
+function saveWAChat() {
+  W('saylo_wachat', {
+    name: document.getElementById('wc-name-inp').value,
+    status: document.getElementById('wc-status-inp').value,
+    msg: document.getElementById('wc-msg-inp').value,
+    q1: document.getElementById('wc-q1-inp').value,
+    q2: document.getElementById('wc-q2-inp').value,
+    q3: document.getElementById('wc-q3-inp').value,
+    q4: document.getElementById('wc-q4-inp').value
+  });
+  toast('✅ WhatsApp chat settings saved locally');
+}
+
+/* ── BACKUP & RESTORE (Server-side validated, transactional) ── */
+function loadBackupPage() {
+  adminApi('dashboard_stats', null, 'GET').then(function (res) {
+    var stats = document.getElementById('backupStats');
+    if (!stats || !res.ok || !res.data) return;
+    var d = res.data;
+    stats.innerHTML = [
+      ['📦 Orders', d.orders || 0],
+      ['⭐ Reviews', d.reviews || 0],
+      ['🧴 Products', d.products || 0],
+      ['📞 Enquiries', d.enquiries || 0]
+    ].map(function (item) {
+      return '<div style="background:white;border-radius:8px;padding:10px;text-align:center;border:1px solid var(--border)">'
+        + '<div style="font-size:1.1rem;">' + item[0] + '</div>'
+        + '<div style="font-size:1.4rem;font-weight:700;color:var(--g800);">' + adminEscapeHtml(item[1]) + '</div></div>';
+    }).join('');
+  });
+  updateLastBackupInfo();
+}
+
+function downloadBackup() {
+  adminApi('backup_create', {}, 'POST').then(function (res) {
+    if (!res.ok || !res.data) {
+      toast('⚠️ ' + (res.error || 'Backup failed'));
+      return;
+    }
+    var blob = new Blob([JSON.stringify(res.data.data, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = res.data.filename || 'saylo_backup.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    updateLastBackupInfo();
+    toast('✅ Server backup created & downloaded!');
+  });
+}
+
+function backupData() { downloadBackup(); }
+
+function restoreBackup(input) {
+  var file = input.files && input.files[0];
+  if (!file) return;
+  var status = document.getElementById('restoreStatus');
+  var reader = new FileReader();
+  reader.onload = function (e) {
+    try {
+      var parsed = JSON.parse(e.target.result);
+      if (!parsed || !parsed.tables) throw new Error('Invalid backup format (missing tables object)');
+      // Step 1: Validate via dry_run first
+      adminApi('backup_restore', { data: parsed, dry_run: true }, 'POST').then(function (check) {
+        if (!check.ok) {
+          if (status) { status.style.display = 'block'; status.style.background = '#fee2e2'; status.style.color = '#991b1b'; status.textContent = '❌ Validation failed: ' + (check.error || 'invalid file'); }
+          return;
+        }
+        var summary = JSON.stringify(check.data.restored || {});
+        if (!confirm('Backup validated! Restore will atomically replace table contents:\n' + summary + '\n\nProceed?')) return;
+        adminApi('backup_restore', { data: parsed, dry_run: false }, 'POST').then(function (res) {
+          if (res.ok) {
+            if (status) { status.style.display = 'block'; status.style.background = '#dcfce7'; status.style.color = '#166534'; status.textContent = '✅ Backup restored successfully!'; }
+            refreshAllAdminViews();
+            toast('✅ Data restored!');
+          } else {
+            if (status) { status.style.display = 'block'; status.style.background = '#fee2e2'; status.style.color = '#991b1b'; status.textContent = '❌ ' + (res.error || 'Restore failed (rolled back)'); }
+          }
+        });
+      });
+    } catch (err) {
+      if (status) { status.style.display = 'block'; status.style.background = '#fee2e2'; status.style.color = '#991b1b'; status.textContent = '❌ Invalid JSON backup file.'; }
+    }
+  };
+  reader.readAsText(file);
+  input.value = '';
+}
+function restoreData(input) { restoreBackup(input); }
+
+function updateLastBackupInfo() {
+  var el = document.getElementById('lastBackupInfo');
+  if (!el) return;
+  adminApi('backup_list', null, 'GET').then(function (res) {
+    var list = (res.ok && Array.isArray(res.data)) ? res.data : [];
+    el.textContent = list.length ? ('🕐 Last server backup: ' + list[0].time + ' (' + list[0].name + ')') : 'No server backups yet';
+  });
+}
+
+function clearOnlyOrders() { clearAllOrders(); }
+function clearOnlyReviews() { toast('Use individual delete controls for reviews to prevent accidental loss.'); }
+function clearAllData() { toast('Full reset disabled for safety. Use verified SQL backups for bulk operations.'); }

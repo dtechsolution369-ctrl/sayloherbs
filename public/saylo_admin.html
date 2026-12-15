@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Saylo Herbs India — Admin Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/admin.css">
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">🌿</div>
+    <h2>Saylo Herbs India</h2>
+    <p>Admin Panel — Secure Login</p>
+    <input type="password" class="login-input" id="loginPw" placeholder="Enter admin password" autocomplete="current-password">
+    <button class="login-btn" id="loginSubmitBtn" onclick="doLogin()">Login to Admin Panel →</button>
+    <div class="login-err" id="loginErr">Invalid password. Please try again.</div>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<nav class="sidebar" id="sidebar">
+  <button class="sb-mob-close" onclick="closeMobSidebar()">✕</button>
+  <div class="sb-brand">
+    <div class="sb-logo-ico">🌿</div>
+    <div class="sb-brand-text">
+      <h3>Saylo Herbs</h3>
+      <p>Admin Panel</p>
+    </div>
+  </div>
+  <div class="sb-nav">
+    <div class="sb-section-label">Main</div>
+    <div class="sb-item active" data-page="dashboard" onclick="showPage('dashboard',this)"><span class="sb-item-ico">📊</span><span class="sb-item-txt">Dashboard</span></div>
+    <div class="sb-item" data-page="orders" onclick="showPage('orders',this)"><span class="sb-item-ico">📦</span><span class="sb-item-txt">Orders <span id="orderBadge" style="background:var(--o500);color:white;padding:1px 6px;border-radius:8px;font-size:0.65rem;margin-left:4px;"></span></span></div>
+    <div class="sb-item" data-page="customers" onclick="showPage('customers',this)"><span class="sb-item-ico">👥</span><span class="sb-item-txt">Customers</span></div>
+    <div class="sb-section-label">Content</div>
+    <div class="sb-item" data-page="products" onclick="showPage('products',this)"><span class="sb-item-ico">🧴</span><span class="sb-item-txt">Products</span></div>
+    <div class="sb-item" data-page="reviews" onclick="showPage('reviews',this)"><span class="sb-item-ico">⭐</span><span class="sb-item-txt">Reviews</span></div>
+    <div class="sb-item" data-page="testimonials" onclick="showPage('testimonials',this)"><span class="sb-item-ico">🎬</span><span class="sb-item-txt">Testimonials</span></div>
+    <div class="sb-item" data-page="logo" onclick="showPage('logo',this)"><span class="sb-item-ico">🖼</span><span class="sb-item-txt">Logo &amp; Branding</span></div>
+    <div class="sb-item" data-page="hero" onclick="showPage('hero',this)"><span class="sb-item-ico">🎬</span><span class="sb-item-txt">Hero Banners</span></div>
+    <div class="sb-item" data-page="aboutus" onclick="showPage('aboutus',this)"><span class="sb-item-ico">🌿</span><span class="sb-item-txt">About Us</span></div>
+    <div class="sb-item" data-page="wachat" onclick="showPage('wachat',this)"><span class="sb-item-ico">💬</span><span class="sb-item-txt">WhatsApp Chat</span></div>
+    <div class="sb-section-label">Marketing</div>
+    <div class="sb-item" data-page="announcement" onclick="showPage('announcement',this)"><span class="sb-item-ico">📣</span><span class="sb-item-txt">Announcement Bar</span></div>
+    <div class="sb-item" data-page="enquiries" onclick="showPage('enquiries',this)"><span class="sb-item-ico">📞</span><span class="sb-item-txt">Enquiries</span></div>
+    <div class="sb-section-label">Settings</div>
+    <div class="sb-item" data-page="backup" onclick="showPage('backup',this)"><span class="sb-item-ico">💾</span><span class="sb-item-txt">Backup &amp; Restore</span></div>
+    <div class="sb-item" data-page="social" onclick="showPage('social',this)"><span class="sb-item-ico">🔗</span><span class="sb-item-txt">Social Links</span></div>
+    <div class="sb-item" data-page="settings" onclick="showPage('settings',this)"><span class="sb-item-ico">⚙️</span><span class="sb-item-txt">Settings</span></div>
+  </div>
+  <div class="sb-collapse-btn">
+    <button class="sb-logout-btn" onclick="doLogout()">🚪 Logout</button>
+    <button class="sb-col-btn" onclick="toggleSidebar()" id="colBtn">← Collapse</button>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="mob-dim" id="mobDim" onclick="closeMobSidebar()"></div>
+<div class="main" id="main">
+  <div class="topbar">
+    <div class="topbar-left" style="display:flex;align-items:center;gap:8px;">
+      <button class="mob-menu-btn" onclick="openMobSidebar()">☰</button>
+      <div>
+      <h2 id="pageTitle">Dashboard</h2>
+      <p id="pageSubtitle">Welcome back, Admin</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="tb-badge" id="tbTime"></span>
+      <button class="tb-wa-btn" onclick="window.open('https://wa.me/'+getWA(),'_blank')">
+        💬 Open WhatsApp
+      </button>
+      <button class="tb-logout-btn" onclick="doLogout()">🚪 Logout</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ── DASHBOARD ── -->
+    <div class="page active" id="pg-dashboard">
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="sc-icon" style="background:var(--g50);">📦</div>
+          <div class="sc-val" id="ds-orders">0</div>
+          <div class="sc-label">Total Orders</div>
+          <div class="sc-trend up" id="ds-orders-t">via WhatsApp Form</div>
+        </div>
+        <div class="stat-card">
+          <div class="sc-icon" style="background:var(--o100);">👥</div>
+          <div class="sc-val" id="ds-customers">0</div>
+          <div class="sc-label">Total Customers</div>
+          <div class="sc-trend up">Unique mobile numbers</div>
+        </div>
+        <div class="stat-card">
+          <div class="sc-icon" style="background:#e3f2fd;">🧴</div>
+          <div class="sc-val" id="ds-products">0</div>
+          <div class="sc-label">Active Products</div>
+          <div class="sc-trend neutral" id="ds-prod-t"></div>
+        </div>
+        <div class="stat-card">
+          <div class="sc-icon" style="background:#fff9c4;">📞</div>
+          <div class="sc-val" id="ds-enquiries">0</div>
+          <div class="sc-label">Enquiries</div>
+          <div class="sc-trend neutral">Distributorship & more</div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:1rem;">
+        <div class="panel-card">
+          <div class="panel-head"><h3>📦 Recent Orders</h3><button class="btn btn-ghost btn-sm" data-page="orders" onclick="showPage('orders',this)">View All →</button></div>
+          <div class="panel-body" id="ds-recent-orders"><div class="empty-state"><div class="es-ico">📭</div><p>No orders yet</p></div></div>
+        </div>
+        <div class="panel-card">
+          <div class="panel-head"><h3>🏆 Top Products</h3></div>
+          <div class="panel-body" id="ds-top-products"><div class="empty-state"><div class="es-ico">🧴</div><p>No order data</p></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ORDERS ── -->
+    <div class="page" id="pg-orders">
+      <div class="panel-card">
+        <div class="panel-head">
+          <h3>📦 All Orders</h3>
+          <div style="display:flex;gap:8px;">
+            <input class="form-input" style="width:220px;" placeholder="Search by name / phone..." id="orderSearch" oninput="renderOrders()">
+            <button class="btn btn-danger btn-sm" onclick="clearAllOrders()">🗑 Clear All</button>
+          </div>
+        </div>
+        <div class="panel-body" style="padding:0;">
+          <div style="overflow-x:auto;">
+            <table class="data-table" id="ordersTable">
+              <thead><tr><th>#</th><th>Customer</th><th>Mobile</th><th>Product</th><th>Qty</th><th>City</th><th>Time</th><th>Action</th></tr></thead>
+              <tbody id="ordersTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── CUSTOMERS ── -->
+    <div class="page" id="pg-customers">
+      <div class="panel-card">
+        <div class="panel-head"><h3>👥 Customer Database</h3><span class="badge badge-green" id="custCount">0 Customers</span></div>
+        <div class="panel-body" style="padding:0;">
+          <div style="overflow-x:auto;">
+            <table class="data-table">
+              <thead><tr><th>#</th><th>Name</th><th>Mobile</th><th>City</th><th>Orders</th><th>Products Ordered</th><th>Last Order</th></tr></thead>
+              <tbody id="customersTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PRODUCTS ── -->
+    <div class="page" id="pg-products">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+        <div></div>
+        <button class="btn btn-primary" onclick="openProductModal()">+ Add New Product</button>
+      </div>
+      <div class="prod-grid" id="productsGrid"></div>
+    </div>
+
+    <!-- ── REVIEWS ── -->
+    <div class="page" id="pg-reviews">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+        <div></div>
+        <button class="btn btn-primary" onclick="openReviewModal()">+ Add Review</button>
+      </div>
+      <div class="panel-card">
+        <div class="panel-body" style="padding:0;">
+          <table class="data-table">
+            <thead><tr><th>Customer</th><th>Product</th><th>Stars</th><th>Review</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="reviewsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── TESTIMONIALS ── -->
+    <div class="page" id="pg-testimonials">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+        <p style="font-size:0.82rem;color:var(--muted);">Yahan real customer videos ke YouTube links add karo</p>
+        <button class="btn btn-primary" onclick="openTestiModal()">+ Add Testimonial</button>
+      </div>
+      <div id="testiList"></div>
+    </div>
+
+    <!-- ── LOGO & BRANDING ── -->
+    <div class="page" id="pg-logo">
+      <div class="panel-card">
+        <div class="panel-head"><h3>🖼 Brand Logo</h3><button class="btn btn-primary btn-sm" onclick="saveLogo()">💾 Save</button></div>
+        <div class="panel-body">
+          <p style="font-size:.8rem;color:var(--muted);margin-bottom:14px;">Website ke footer mein dikhne wala logo yahan upload karo. Agar upload nahi karte toh default green leaf icon dikhega.</p>
+
+          <!-- Current preview -->
+          <div id="logo-preview-box" style="display:none;text-align:center;margin-bottom:16px;">
+            <img id="logo-preview-img" src="" style="max-height:100px;max-width:200px;border-radius:12px;border:2px solid var(--g200);padding:8px;background:var(--g800);">
+            <br><button onclick="clearLogo()" style="margin-top:8px;background:#ef4444;color:white;border:none;border-radius:6px;padding:5px 14px;font-size:.75rem;cursor:pointer;">✕ Remove Logo</button>
+          </div>
+
+          <!-- Upload -->
+          <label style="display:block;background:linear-gradient(135deg,var(--g700),var(--g600));color:white;text-align:center;padding:14px;border-radius:12px;cursor:pointer;font-size:.88rem;font-weight:700;margin-bottom:8px;">
+            📷 Phone se Logo Upload Karo
+            <input type="file" accept="image/*" style="display:none;" onchange="handleLogoUpload(this)">
+          </label>
+          <p style="font-size:.7rem;color:var(--muted);text-align:center;margin-bottom:12px;">PNG ya JPG — Transparent background best dikhega</p>
+
+          <!-- OR URL -->
+          <div style="display:flex;align-items:center;gap:8px;margin:10px 0;">
+            <div style="flex:1;height:1px;background:var(--border);"></div>
+            <span style="font-size:.7rem;color:var(--muted);font-weight:600;">YA</span>
+            <div style="flex:1;height:1px;background:var(--border);"></div>
+          </div>
+          <div class="form-field">
+            <label class="form-label">Logo Image URL</label>
+            <input class="form-input" id="logo-url-inp" placeholder="https://yoursite.com/logo.png" oninput="previewLogoUrl()">
+          </div>
+          <button class="btn btn-primary" onclick="saveLogo()" style="width:100%;margin-top:4px;">💾 Save Logo to Website</button>
+        </div>
+      </div>
+
+      <div class="panel-card" style="background:#f0fdf4;border-color:#86efac;">
+        <div class="panel-body" style="padding:1rem;">
+          <p style="font-size:.8rem;color:#166534;font-weight:600;">ℹ️ Logo save karne ke baad website ke footer mein dikhega. Page refresh karein.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── HERO BANNERS ── -->
+    <div class="page" id="pg-hero">
+      <div class="panel-head" style="padding:0 0 12px;"><h3 style="font-size:1rem;">🎬 Hero Banner Slides (3 Slides)</h3><button class="btn btn-primary btn-sm" onclick="saveHeroBanners()">💾 Save All</button></div>
+      <p style="font-size:.78rem;color:var(--muted);margin-bottom:16px;">Website ke top banner mein 3 slides hain. Har slide mein apna banner image upload karo ya sirf text rakhein.</p>
+
+      <!-- Slide 1 -->
+      <div class="panel-card" style="border-left:4px solid var(--g600);">
+        <div class="panel-head"><h3>🟢 Slide 1 — Main Banner</h3></div>
+        <div class="panel-body">
+
+          <!-- Banner Image Upload -->
+          <div style="background:var(--g50);border:1.5px dashed var(--g300);border-radius:12px;padding:14px;margin-bottom:14px;">
+            <p style="font-size:.72rem;font-weight:700;color:var(--g700);margin-bottom:10px;text-transform:uppercase;letter-spacing:1px;">🖼 Banner Image (Optional)</p>
+            <div id="h1-img-preview" style="display:none;position:relative;margin-bottom:10px;border-radius:10px;overflow:hidden;">
+              <img id="h1-img-tag" src="" style="width:100%;max-height:140px;object-fit:contain;background:#f8fafb;border-radius:10px;">
+              <button onclick="clearHeroBanner(1)" style="position:absolute;top:6px;right:6px;background:#ef4444;color:white;border:none;border-radius:50%;width:26px;height:26px;cursor:pointer;font-weight:700;font-size:.75rem;">✕</button>
+              <div style="position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.6);color:white;font-size:.65rem;padding:5px 8px;font-weight:600;">✅ Banner Image Ready</div>
+            </div>
+            <label style="display:block;background:var(--g600);color:white;text-align:center;padding:11px;border-radius:9px;cursor:pointer;font-size:.82rem;font-weight:700;margin-bottom:7px;">
+              📷 Gallery se Banner Upload Karo
+              <input type="file" accept="image/*" style="display:none;" onchange="handleHeroImgUpload(this,1)">
+            </label>
+            <input class="form-input" id="h1-img-url" placeholder="Ya banner URL daalo: https://..." oninput="previewHeroUrl(1)" style="font-size:.78rem;">
+            <p style="font-size:.65rem;color:var(--muted);margin-top:5px;">💡 Image upload karoge toh CSS bottle render chhup jaayega — sirf aapka banner dikhega</p>
+          </div>
+
+          <div class="form-field"><label class="form-label">Badge Text (Pill)</label><input class="form-input" id="h1-pill-inp" placeholder="New Launch 2024"></div>
+          <div class="form-field"><label class="form-label">Main Heading</label><input class="form-input" id="h1-title-inp" placeholder="Nature Heals, Science Seals"></div>
+          <div class="form-field"><label class="form-label">Description</label><textarea class="form-input" id="h1-desc-inp" rows="2" placeholder="Premium Ayurvedic formulas..."></textarea></div>
+        </div>
+      </div>
+
+      <!-- Slide 2 -->
+      <div class="panel-card" style="border-left:4px solid var(--o);">
+        <div class="panel-head"><h3>🟠 Slide 2 — Product Highlight</h3></div>
+        <div class="panel-body">
+          <div style="background:var(--g50);border:1.5px dashed var(--g300);border-radius:12px;padding:14px;margin-bottom:14px;">
+            <p style="font-size:.72rem;font-weight:700;color:var(--g700);margin-bottom:10px;text-transform:uppercase;letter-spacing:1px;">🖼 Banner Image (Optional)</p>
+            <div id="h2-img-preview" style="display:none;position:relative;margin-bottom:10px;">
+              <img id="h2-img-tag" src="" style="width:100%;max-height:140px;object-fit:contain;background:#f8fafb;border-radius:10px;">
+              <button onclick="clearHeroBanner(2)" style="position:absolute;top:6px;right:6px;background:#ef4444;color:white;border:none;border-radius:50%;width:26px;height:26px;cursor:pointer;font-weight:700;font-size:.75rem;">✕</button>
+              <div style="position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.6);color:white;font-size:.65rem;padding:5px 8px;font-weight:600;">✅ Banner Image Ready</div>
+            </div>
+            <label style="display:block;background:var(--g600);color:white;text-align:center;padding:11px;border-radius:9px;cursor:pointer;font-size:.82rem;font-weight:700;margin-bottom:7px;">
+              📷 Gallery se Banner Upload Karo
+              <input type="file" accept="image/*" style="display:none;" onchange="handleHeroImgUpload(this,2)">
+            </label>
+            <input class="form-input" id="h2-img-url" placeholder="Ya banner URL daalo: https://..." oninput="previewHeroUrl(2)" style="font-size:.78rem;">
+          </div>
+          <div class="form-field"><label class="form-label">Badge Text (Pill)</label><input class="form-input" id="h2-pill-inp" placeholder="Bestseller"></div>
+          <div class="form-field"><label class="form-label">Main Heading</label><input class="form-input" id="h2-title-inp" placeholder="Instant Pain Relief, Naturally"></div>
+          <div class="form-field"><label class="form-label">Description</label><textarea class="form-input" id="h2-desc-inp" rows="2" placeholder="Aartho Pain Roll-On..."></textarea></div>
+        </div>
+      </div>
+
+      <!-- Slide 3 -->
+      <div class="panel-card" style="border-left:4px solid #a78bfa;">
+        <div class="panel-head"><h3>🟣 Slide 3 — Brand Story</h3></div>
+        <div class="panel-body">
+          <div style="background:var(--g50);border:1.5px dashed var(--g300);border-radius:12px;padding:14px;margin-bottom:14px;">
+            <p style="font-size:.72rem;font-weight:700;color:var(--g700);margin-bottom:10px;text-transform:uppercase;letter-spacing:1px;">🖼 Banner Image (Optional)</p>
+            <div id="h3-img-preview" style="display:none;position:relative;margin-bottom:10px;">
+              <img id="h3-img-tag" src="" style="width:100%;max-height:140px;object-fit:cover;border-radius:10px;">
+              <button onclick="clearHeroBanner(3)" style="position:absolute;top:6px;right:6px;background:#ef4444;color:white;border:none;border-radius:50%;width:26px;height:26px;cursor:pointer;font-weight:700;font-size:.75rem;">✕</button>
+              <div style="position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.6);color:white;font-size:.65rem;padding:5px 8px;font-weight:600;">✅ Banner Image Ready</div>
+            </div>
+            <label style="display:block;background:var(--g600);color:white;text-align:center;padding:11px;border-radius:9px;cursor:pointer;font-size:.82rem;font-weight:700;margin-bottom:7px;">
+              📷 Gallery se Banner Upload Karo
+              <input type="file" accept="image/*" style="display:none;" onchange="handleHeroImgUpload(this,3)">
+            </label>
+            <input class="form-input" id="h3-img-url" placeholder="Ya banner URL daalo: https://..." oninput="previewHeroUrl(3)" style="font-size:.78rem;">
+          </div>
+          <div class="form-field"><label class="form-label">Badge Text (Pill)</label><input class="form-input" id="h3-pill-inp" placeholder="For Your Family"></div>
+          <div class="form-field"><label class="form-label">Main Heading</label><input class="form-input" id="h3-title-inp" placeholder="Heal Naturally, Live Powerfully"></div>
+          <div class="form-field"><label class="form-label">Description</label><textarea class="form-input" id="h3-desc-inp" rows="2" placeholder="25+ premium Ayurvedic products..."></textarea></div>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" onclick="saveHeroBanners()" style="width:100%;padding:14px;font-size:.9rem;margin-top:4px;">💾 Save All 3 Banners</button>
+      <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:10px;padding:12px;margin-top:10px;">
+        <p style="font-size:.75rem;color:#166534;font-weight:600;">💡 Tips:<br>• Recommended size: 1200×500 px (landscape)<br>• JPG ya PNG dono chalega<br>• Image upload karne ke baad text bhi dikh sakta hai (dark overlay ke saath)<br>• Save ke baad website refresh karein</p>
+      </div>
+    </div>
+
+    <!-- ── ABOUT US ── -->
+    <div class="page" id="pg-aboutus">
+      <div class="panel-card">
+        <div class="panel-head"><h3>🌿 Brand Story</h3><button class="btn btn-primary btn-sm" onclick="saveAbout()">💾 Save & Publish</button></div>
+        <div class="panel-body">
+          <div class="form-field">
+            <label class="form-label">Brand Story (Line 1)</label>
+            <textarea class="form-input" id="ab-story1" rows="2" placeholder="Saylo Herbs India was founded with one mission..."></textarea>
+          </div>
+          <div class="form-field">
+            <label class="form-label">Brand Story (Line 2)</label>
+            <textarea class="form-input" id="ab-story2" rows="2" placeholder="Every product bridges ancient Ayurvedic wisdom..."></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="panel-card">
+        <div class="panel-head"><h3>📊 Brand Stats</h3></div>
+        <div class="panel-body">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div class="form-field"><label class="form-label">Founded Year</label><input class="form-input" id="ab-year" placeholder="2019"></div>
+            <div class="form-field"><label class="form-label">Total Products</label><input class="form-input" id="ab-prods" placeholder="25+"></div>
+            <div class="form-field"><label class="form-label">Happy Customers</label><input class="form-input" id="ab-custs" placeholder="20K+"></div>
+            <div class="form-field"><label class="form-label">Dealers / Distributors</label><input class="form-input" id="ab-dealers" placeholder="500+"></div>
+          </div>
+          <button class="btn btn-primary" onclick="saveAbout()" style="margin-top:8px;">💾 Save Stats</button>
+        </div>
+      </div>
+      <div class="panel-card">
+        <div class="panel-head"><h3>🏆 Achievement Badges (4 Badges)</h3></div>
+        <div class="panel-body">
+          <div style="display:grid;gap:10px;">
+            <div class="form-field"><label class="form-label">Badge 1</label><input class="form-input" id="ab-b1" placeholder="GMP Certified Manufacturing"></div>
+            <div class="form-field"><label class="form-label">Badge 2</label><input class="form-input" id="ab-b2" placeholder="FDA Licensed Products"></div>
+            <div class="form-field"><label class="form-label">Badge 3</label><input class="form-input" id="ab-b3" placeholder="100% Natural Ayurvedic Formula"></div>
+            <div class="form-field"><label class="form-label">Badge 4</label><input class="form-input" id="ab-b4" placeholder="20,000+ Happy Customers"></div>
+          </div>
+          <button class="btn btn-primary" onclick="saveAbout()" style="margin-top:8px;">💾 Save Badges</button>
+        </div>
+      </div>
+      <div class="panel-card" style="background:#f0fdf4;border-color:#86efac;">
+        <div class="panel-body" style="padding:1rem;">
+          <p style="font-size:0.8rem;color:#166534;font-weight:600;">ℹ️ Yahan save karne ke baad website ke About Us section mein automatically update ho jaayega. Page refresh karein.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── WHATSAPP CHAT ── -->
+    <div class="page" id="pg-wachat">
+      <div class="panel-card">
+        <div class="panel-head"><h3>💬 WhatsApp Chat Popup Settings</h3><button class="btn btn-primary btn-sm" onclick="saveWAChat()">💾 Save</button></div>
+        <div class="panel-body">
+          <div class="form-field">
+            <label class="form-label">Support Name (Chat Header mein dikhega)</label>
+            <input class="form-input" id="wac-name" placeholder="Saylo Herbs Support">
+          </div>
+          <div class="form-field">
+            <label class="form-label">Status Text</label>
+            <input class="form-input" id="wac-status" placeholder="Online — Typically replies in 5 min">
+          </div>
+          <div class="form-field">
+            <label class="form-label">Welcome Message</label>
+            <textarea class="form-input" id="wac-msg" rows="3" placeholder="Namaste! Aapka swagat hai Saylo Herbs mein. Kaise madad kar sakte hain?"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="panel-card">
+        <div class="panel-head"><h3>⚡ Quick Reply Buttons (4 Buttons)</h3></div>
+        <div class="panel-body">
+          <p style="font-size:0.78rem;color:var(--muted);margin-bottom:14px;">Ye buttons chat popup mein dikhte hain — customer click kare toh WhatsApp pe yahi message jaata hai.</p>
+          <div style="display:grid;gap:12px;">
+            <div style="display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;">
+              <div style="font-size:1.2rem;">🌿</div>
+              <div class="form-field" style="margin:0;"><label class="form-label">Button 1 Text</label><input class="form-input" id="wac-q1" placeholder="Mujhe products ke baare mein jaankari chahiye"></div>
+            </div>
+            <div style="display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;">
+              <div style="font-size:1.2rem;">🛒</div>
+              <div class="form-field" style="margin:0;"><label class="form-label">Button 2 Text</label><input class="form-input" id="wac-q2" placeholder="Order karna hai, please help karo"></div>
+            </div>
+            <div style="display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;">
+              <div style="font-size:1.2rem;">❓</div>
+              <div class="form-field" style="margin:0;"><label class="form-label">Button 3 Text</label><input class="form-input" id="wac-q3" placeholder="Mere health problem ke liye kaunsa product sahi rahega?"></div>
+            </div>
+            <div style="display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;">
+              <div style="font-size:1.2rem;">🚚</div>
+              <div class="form-field" style="margin:0;"><label class="form-label">Button 4 Text</label><input class="form-input" id="wac-q4" placeholder="Delivery ke baare mein poochna tha"></div>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="saveWAChat()" style="margin-top:14px;width:100%;">💾 Save All Quick Replies</button>
+        </div>
+      </div>
+      <div class="panel-card" style="background:#f0fdf4;border-color:#86efac;">
+        <div class="panel-body" style="padding:1rem;">
+          <p style="font-size:0.8rem;color:#166534;font-weight:600;">ℹ️ Save karne ke baad website ke WhatsApp Chat popup mein reflect ho jaayega.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ANNOUNCEMENT ── -->
+    <div class="page" id="pg-announcement">
+      <div class="panel-card">
+        <div class="panel-head"><h3>📣 Announcement Bar Preview</h3></div>
+        <div class="panel-body">
+          <div class="ann-preview" id="annPreview">
+            <div class="ann-marquee" id="annMarquee">🌿 Welcome to Saylo Herbs India — 100% Natural Ayurvedic Products</div>
+          </div>
+          <div class="form-field">
+            <label class="form-label">Announcement Text</label>
+            <input class="form-input" id="annText" placeholder="Enter announcement text..." oninput="updateAnnPreview()">
+          </div>
+          <div class="form-field">
+            <label class="form-label">Background Color</label>
+            <div class="color-row" id="annColorRow">
+              <div class="color-dot sel" style="background:#1B4332" data-color="#1B4332" onclick="pickAnnColor(this)"></div>
+              <div class="color-dot" style="background:#C75000" data-color="#C75000" onclick="pickAnnColor(this)"></div>
+              <div class="color-dot" style="background:#2D6A4F" data-color="#2D6A4F" onclick="pickAnnColor(this)"></div>
+              <div class="color-dot" style="background:#E05800" data-color="#E05800" onclick="pickAnnColor(this)"></div>
+              <div class="color-dot" style="background:#0D2418" data-color="#0D2418" onclick="pickAnnColor(this)"></div>
+            </div>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle on" id="annToggle" onclick="toggleAnn()"></div>
+            <span style="font-size:0.82rem;color:var(--muted);" id="annStatus">Announcement Bar: ON</span>
+          </div>
+          <div style="margin-top:1.2rem;">
+            <button class="btn btn-primary" onclick="saveAnnouncement()">💾 Save & Publish</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ENQUIRIES ── -->
+    <div class="page" id="pg-enquiries">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+        <p style="font-size:0.82rem;color:var(--muted);">Distributorship, Franchise, Wholesale enquiries yahan aayengi</p>
+        <button class="btn btn-danger btn-sm" onclick="clearEnquiries()">🗑 Clear All</button>
+      </div>
+      <div class="panel-card">
+        <div class="panel-body" style="padding:0;">
+          <table class="data-table">
+            <thead><tr><th>#</th><th>Name</th><th>Mobile</th><th>Type</th><th>Message</th><th>Time</th><th>Status</th></tr></thead>
+            <tbody id="enquiriesTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SOCIAL LINKS ── -->
+    <div class="page" id="pg-social">
+      <div class="panel-card">
+        <div class="panel-head"><h3>🔗 Social Media & Contact Links</h3></div>
+        <div class="panel-body">
+          <div class="social-card"><div class="social-icon" style="background:#25D366;">💬</div><div style="flex:1;"><div class="form-label">WhatsApp Number</div><input class="form-input" id="sl-wa" placeholder="919876543210"></div></div>
+          <div class="social-card"><div class="social-icon" style="background:#FF0000;">▶</div><div style="flex:1;"><div class="form-label">YouTube Channel URL</div><input class="form-input" id="sl-yt" placeholder="https://youtube.com/@YourChannel"></div></div>
+          <div class="social-card"><div class="social-icon" style="background:#1877F2;">f</div><div style="flex:1;"><div class="form-label">Facebook Page URL</div><input class="form-input" id="sl-fb" placeholder="https://facebook.com/YourPage"></div></div>
+          <div class="social-card"><div class="social-icon" style="background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);">📸</div><div style="flex:1;"><div class="form-label">Instagram URL</div><input class="form-input" id="sl-ig" placeholder="https://instagram.com/handle"></div></div>
+          <div class="social-card"><div class="social-icon" style="background:#1DA1F2;">🐦</div><div style="flex:1;"><div class="form-label">Twitter / X URL</div><input class="form-input" id="sl-tw" placeholder="https://twitter.com/handle"></div></div>
+          <div class="social-card"><div class="social-icon" style="background:#E1306C;">📌</div><div style="flex:1;"><div class="form-label">Email Address</div><input class="form-input" id="sl-email" placeholder="info@sayloherbs.com"></div></div>
+          <button class="btn btn-primary" onclick="saveSocialLinks()">💾 Save All Links</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── BACKUP & RESTORE ── -->
+    <div class="page" id="pg-backup">
+
+      <!-- Download Backup -->
+      <div class="panel-card">
+        <div class="panel-head">
+          <h3>📥 Backup Download</h3>
+          <span class="badge badge-green">Safe</span>
+        </div>
+        <div class="panel-body">
+          <p style="font-size:0.82rem;color:var(--muted);margin-bottom:16px;">Apna saara data ek JSON file mein download karo — Orders, Products, Reviews, Settings sab ek saath backup ho jaayega.</p>
+          <div style="background:var(--g50);border-radius:10px;padding:14px;margin-bottom:16px;">
+            <div id="backupStats" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"></div>
+          </div>
+          <button class="btn btn-primary" onclick="downloadBackup()" style="width:100%;padding:14px;font-size:0.9rem;">
+            📥 Download Full Backup (JSON)
+          </button>
+          <p style="font-size:0.7rem;color:var(--muted);margin-top:8px;text-align:center;">File aapke phone ke Downloads folder mein save hogi</p>
+        </div>
+      </div>
+
+      <!-- Restore Backup -->
+      <div class="panel-card">
+        <div class="panel-head">
+          <h3>📤 Restore Backup</h3>
+          <span class="badge" style="background:#fef3c7;color:#92400e;">Caution</span>
+        </div>
+        <div class="panel-body">
+          <p style="font-size:0.82rem;color:var(--muted);margin-bottom:16px;">Pehle download ki gayi backup file se data restore karo. <strong>Note:</strong> Restore karne se existing data overwrite ho jaayega.</p>
+          <label style="display:block;background:var(--g600);color:white;text-align:center;padding:13px;border-radius:10px;cursor:pointer;font-size:0.85rem;font-weight:600;margin-bottom:10px;">
+            📂 Backup File Select Karo (.json)
+            <input type="file" accept=".json" style="display:none;" onchange="restoreBackup(this)">
+          </label>
+          <div id="restoreStatus" style="display:none;padding:10px;border-radius:8px;font-size:0.8rem;font-weight:600;text-align:center;"></div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="panel-card" style="border-color:#fca5a5;">
+        <div class="panel-head"><h3>⚠️ Danger Zone</h3></div>
+        <div class="panel-body">
+          <p style="font-size:0.8rem;color:#991b1b;margin-bottom:12px;">Yeh actions undo nahi ho sakte. Pehle backup zaroor lein!</p>
+          <div style="display:grid;gap:8px;">
+            <button class="btn btn-danger btn-sm" onclick="clearOnlyOrders()" style="width:100%;">🗑 Sirf Orders Clear Karo</button>
+            <button class="btn btn-danger btn-sm" onclick="clearOnlyReviews()" style="width:100%;">🗑 Sirf Reviews Clear Karo</button>
+            <button class="btn btn-danger" onclick="clearAllData()" style="width:100%;padding:12px;">⚠️ Sab Kuch Delete Karo (Full Reset)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SETTINGS ── -->
+    <div class="page" id="pg-settings">
+      <div class="panel-card">
+        <div class="panel-head"><h3>⚙️ General Settings</h3></div>
+        <div class="panel-body">
+          <div class="form-grid">
+            <div class="form-field"><label class="form-label">Brand Name</label><input class="form-input" id="set-brand" placeholder="Saylo Herbs India"></div>
+            <div class="form-field"><label class="form-label">Tagline</label><input class="form-input" id="set-tag" placeholder="Health With Nature"></div>
+          </div>
+          <div class="form-grid">
+            <div class="form-field"><label class="form-label">New Admin Password</label><input type="password" class="form-input" id="set-pw" placeholder="Min 8 characters" autocomplete="new-password"></div>
+            <div class="form-field"><label class="form-label">Confirm New Password</label><input type="password" class="form-input" id="set-pw2" placeholder="Re-enter new password" autocomplete="new-password"></div>
+          </div>
+          <button class="btn btn-primary" onclick="saveGeneralSettings()">💾 Save Settings</button>
+        </div>
+      </div>
+
+      <!-- BACKUP & RESTORE -->
+      <div class="panel-card" style="border-left:3px solid var(--g500);">
+        <div class="panel-head"><h3>💾 Backup &amp; Restore Data</h3></div>
+        <div class="panel-body">
+          <p style="font-size:0.82rem;color:var(--muted);margin-bottom:1.2rem;">Apna poora data (orders, products, reviews, settings) backup karo ya restore karo. Phone badalne ya kuch delete hone par kaam aata hai.</p>
+
+          <!-- Backup -->
+          <div style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:12px;padding:1rem;margin-bottom:1rem;">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+              <span style="font-size:1.3rem;">📤</span>
+              <div>
+                <div style="font-size:0.85rem;font-weight:700;color:#166534;">Backup (Download)</div>
+                <div style="font-size:0.72rem;color:#4ade80;">Sab data JSON file mein save ho jaayega</div>
+              </div>
+            </div>
+            <button class="btn btn-primary" onclick="backupData()" style="width:100%;background:linear-gradient(135deg,#166534,#15803d);">
+              📥 Download Backup File
+            </button>
+          </div>
+
+          <!-- Restore -->
+          <div style="background:#fffbeb;border:1.5px solid #fcd34d;border-radius:12px;padding:1rem;">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+              <span style="font-size:1.3rem;">📂</span>
+              <div>
+                <div style="font-size:0.85rem;font-weight:700;color:#92400e;">Restore (Upload)</div>
+                <div style="font-size:0.72rem;color:#f59e0b;">Pehle ka backup file upload karein</div>
+              </div>
+            </div>
+            <label style="display:block;background:#d97706;color:white;text-align:center;padding:10px;border-radius:8px;cursor:pointer;font-size:0.85rem;font-weight:600;">
+              📁 Backup File Select Karein
+              <input type="file" accept=".json" style="display:none;" onchange="restoreData(this)">
+            </label>
+            <p style="font-size:0.7rem;color:#92400e;margin-top:6px;">⚠️ Restore karne se existing data replace ho jaayega</p>
+          </div>
+
+          <!-- Last backup info -->
+          <div id="lastBackupInfo" style="margin-top:10px;font-size:0.75rem;color:var(--muted);text-align:center;"></div>
+        </div>
+      </div>
+
+      <div class="panel-card" style="border-left:3px solid var(--red);">
+        <div class="panel-head"><h3 style="color:var(--red);">⚠️ Danger Zone</h3></div>
+        <div class="panel-body">
+          <p style="font-size:0.82rem;color:var(--muted);margin-bottom:1rem;">These actions cannot be undone. Be careful!</p>
+          <button class="btn btn-danger" onclick="clearAllData()">🗑 Clear All Data (Orders, Reviews, Enquiries)</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══ PRODUCT MODAL ══ -->
+<div class="modal-overlay" id="productModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="prodModalTitle">Add New Product</h3>
+      <button class="modal-close" onclick="closeModal('productModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-field"><label class="form-label">Product Name *</label><input class="form-input" id="pm-name" placeholder="e.g. Aartho Pain Roll-On"></div>
+        <div class="form-field"><label class="form-label">Category</label>
+          <select class="form-select" id="pm-cat">
+            <option>Pain Relief</option><option>Hair Care</option><option>Digestion</option><option>Oral Care</option><option>Skin Care</option><option>Immunity</option><option>Detox</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-field"><label class="form-label">Price (₹) *</label><input class="form-input" id="pm-price" type="number" placeholder="299"></div>
+        <div class="form-field"><label class="form-label">Emoji Icon</label><input class="form-input" id="pm-icon" placeholder="🧴" maxlength="4"></div>
+      </div>
+
+      <!-- MAIN PRODUCT IMAGE -->
+      <div class="form-field" style="background:var(--g50);border:1.5px solid var(--g100);border-radius:12px;padding:1rem;">
+        <label class="form-label" style="color:var(--g700);font-size:0.75rem;font-weight:700;letter-spacing:1px;">🖼 PRODUCT IMAGE</label>
+
+        <!-- Upload from Gallery -->
+        <div style="margin-bottom:10px;">
+          <label style="display:block;background:linear-gradient(135deg,var(--g700),var(--g600));color:white;text-align:center;padding:12px;border-radius:10px;cursor:pointer;font-size:0.85rem;font-weight:600;">
+            📷 Phone Gallery se Upload Karo
+            <input type="file" accept="image/*" id="pm-img-file" style="display:none;" onchange="handleImgUpload(this)">
+          </label>
+          <p style="font-size:0.68rem;color:var(--muted);margin-top:5px;text-align:center;">JPG, PNG — Max 2MB • Gallery ya Camera se seedha upload</p>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:8px;margin:10px 0;">
+          <div style="flex:1;height:1px;background:var(--border);"></div>
+          <span style="font-size:0.7rem;color:var(--muted);font-weight:600;">YA</span>
+          <div style="flex:1;height:1px;background:var(--border);"></div>
+        </div>
+
+        <!-- URL option -->
+        <input class="form-input" id="pm-mainimg" placeholder="https://example.com/product-image.jpg" oninput="previewMainImgUrl()" style="margin-bottom:8px;">
+        <p style="font-size:0.68rem;color:var(--muted);">🔗 Agar image kisi website pe hai toh uska link daalo</p>
+
+        <!-- Preview -->
+        <div id="pm-img-preview" style="display:none;margin-top:12px;text-align:center;position:relative;">
+          <img id="pm-img-tag" src="" alt="preview" style="max-height:140px;max-width:100%;border-radius:10px;border:2px solid var(--g200);object-fit:contain;">
+          <button onclick="clearProductImg()" style="position:absolute;top:-8px;right:-8px;width:24px;height:24px;border-radius:50%;background:#ef4444;border:none;color:white;cursor:pointer;font-size:0.7rem;font-weight:700;">✕</button>
+          <p style="font-size:0.7rem;color:var(--g600);font-weight:600;margin-top:6px;">✅ Image ready hai!</p>
+        </div>
+      </div>
+      <div class="form-field"><label class="form-label">Short Description</label><textarea class="form-textarea" id="pm-desc" placeholder="One line product description..."></textarea></div>
+      <div class="form-field"><label class="form-label">Full About</label><textarea class="form-textarea" id="pm-about" placeholder="Detailed product description..."></textarea></div>
+      <div class="form-field"><label class="form-label">How To Use</label><textarea class="form-textarea" id="pm-how" placeholder="Step by step usage instructions..."></textarea></div>
+      <div class="form-field"><label class="form-label">Key Ingredients (comma separated)</label><input class="form-input" id="pm-ings" placeholder="Neem, Brahmi, Amla..."></div>
+      <div class="form-field"><label class="form-label">Benefits (one per line)</label><textarea class="form-textarea" id="pm-benefits" placeholder="Instant pain relief&#10;Reduces inflammation&#10;Chemical free"></textarea></div>
+
+      <!-- 4 BANNERS -->
+      <div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border);">
+        <h4 style="font-size:0.85rem;font-weight:600;color:var(--g800);margin-bottom:1rem;">🖼 Product Banners (4 Banners)</h4>
+        <div class="banner-slot">
+          <div class="banner-slot-header"><span class="banner-slot-title">Banner 1 — How To Use</span></div>
+          <label style="display:block;background:var(--g600);color:white;text-align:center;padding:9px;border-radius:8px;cursor:pointer;font-size:0.8rem;font-weight:600;margin-bottom:7px;">
+            📷 Gallery se Upload
+            <input type="file" accept="image/*" style="display:none;" onchange="handleBannerUpload(this,1)">
+          </label>
+          <div id="b1-preview" style="display:none;position:relative;margin-bottom:7px;text-align:center;">
+            <img id="b1-img-tag" src="" style="max-height:80px;max-width:100%;border-radius:7px;border:1px solid var(--g200);object-fit:cover;">
+            <button onclick="clearBanner(1)" style="position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:#ef4444;border:none;color:white;cursor:pointer;font-size:0.6rem;font-weight:700;">✕</button>
+          </div>
+          <input class="form-input" id="b1-img" placeholder="Ya URL daalo: https://..." oninput="bannerUrlChange(1)" style="margin-bottom:6px;font-size:0.78rem;">
+          <div class="form-field" style="margin:0;"><label class="form-label">Banner Text / Caption</label><input class="form-input" id="b1-txt" placeholder="How To Use — Step by step guide"></div>
+        </div>
+        <div class="banner-slot">
+          <div class="banner-slot-header"><span class="banner-slot-title">Banner 2 — Key Ingredients</span></div>
+          <label style="display:block;background:var(--g600);color:white;text-align:center;padding:9px;border-radius:8px;cursor:pointer;font-size:0.8rem;font-weight:600;margin-bottom:7px;">
+            📷 Gallery se Upload
+            <input type="file" accept="image/*" style="display:none;" onchange="handleBannerUpload(this,2)">
+          </label>
+          <div id="b2-preview" style="display:none;position:relative;margin-bottom:7px;text-align:center;">
+            <img id="b2-img-tag" src="" style="max-height:80px;max-width:100%;border-radius:7px;border:1px solid var(--g200);object-fit:cover;">
+            <button onclick="clearBanner(2)" style="position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:#ef4444;border:none;color:white;cursor:pointer;font-size:0.6rem;font-weight:700;">✕</button>
+          </div>
+          <input class="form-input" id="b2-img" placeholder="Ya URL daalo: https://..." oninput="bannerUrlChange(2)" style="margin-bottom:6px;font-size:0.78rem;">
+          <div class="form-field" style="margin-top:0;margin-bottom:0;"><label class="form-label">Banner Text / Caption</label><input class="form-input" id="b2-txt" placeholder="Key Ingredients — Neem, Brahmi, Amla..."></div>
+        </div>
+        <div class="banner-slot">
+          <div class="banner-slot-header"><span class="banner-slot-title">Banner 3 — How It Works</span></div>
+          <label style="display:block;background:var(--g600);color:white;text-align:center;padding:9px;border-radius:8px;cursor:pointer;font-size:0.8rem;font-weight:600;margin-bottom:7px;">
+            📷 Gallery se Upload
+            <input type="file" accept="image/*" style="display:none;" onchange="handleBannerUpload(this,3)">
+          </label>
+          <div id="b3-preview" style="display:none;position:relative;margin-bottom:7px;text-align:center;">
+            <img id="b3-img-tag" src="" style="max-height:80px;max-width:100%;border-radius:7px;border:1px solid var(--g200);object-fit:cover;">
+            <button onclick="clearBanner(3)" style="position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:#ef4444;border:none;color:white;cursor:pointer;font-size:0.6rem;font-weight:700;">✕</button>
+          </div>
+          <input class="form-input" id="b3-img" placeholder="Ya URL daalo: https://..." oninput="bannerUrlChange(3)" style="margin-bottom:6px;font-size:0.78rem;">
+          <div class="form-field" style="margin-top:0;margin-bottom:0;"><label class="form-label">Banner Text / Caption</label><input class="form-input" id="b3-txt" placeholder="How It Works on your body..."></div>
+        </div>
+        <div class="banner-slot">
+          <div class="banner-slot-header"><span class="banner-slot-title">Banner 4 — Benefits</span></div>
+          <label style="display:block;background:var(--g600);color:white;text-align:center;padding:9px;border-radius:8px;cursor:pointer;font-size:0.8rem;font-weight:600;margin-bottom:7px;">
+            📷 Gallery se Upload
+            <input type="file" accept="image/*" style="display:none;" onchange="handleBannerUpload(this,4)">
+          </label>
+          <div id="b4-preview" style="display:none;position:relative;margin-bottom:7px;text-align:center;">
+            <img id="b4-img-tag" src="" style="max-height:80px;max-width:100%;border-radius:7px;border:1px solid var(--g200);object-fit:cover;">
+            <button onclick="clearBanner(4)" style="position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:#ef4444;border:none;color:white;cursor:pointer;font-size:0.6rem;font-weight:700;">✕</button>
+          </div>
+          <input class="form-input" id="b4-img" placeholder="Ya URL daalo: https://..." oninput="bannerUrlChange(4)" style="margin-bottom:6px;font-size:0.78rem;">
+          <div class="form-field" style="margin-top:0;margin-bottom:0;"><label class="form-label">Banner Text / Caption</label><input class="form-input" id="b4-txt" placeholder="Key Benefits of this product..."></div>
+        </div>
+      </div>
+
+      <div class="form-field" style="margin-top:1rem;">
+        <label class="form-label">Status</label>
+        <select class="form-select" id="pm-status"><option value="active">✅ Active</option><option value="inactive">⏸ Inactive</option></select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('productModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveProduct()">💾 Save Product</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ REVIEW MODAL ══ -->
+<div class="modal-overlay" id="reviewModal">
+  <div class="modal-box" style="width:480px;">
+    <div class="modal-head"><h3>Add / Edit Review</h3><button class="modal-close" onclick="closeModal('reviewModal')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-field"><label class="form-label">Customer Name *</label><input class="form-input" id="rv-name" placeholder="Ramesh Patil"></div>
+        <div class="form-field"><label class="form-label">Location</label><input class="form-input" id="rv-loc" placeholder="Pune, Maharashtra"></div>
+      </div>
+      <div class="form-grid">
+        <div class="form-field"><label class="form-label">Product</label><select class="form-select" id="rv-product"><option value="">-- Select Product --</option></select></div>
+        <div class="form-field"><label class="form-label">Star Rating</label><select class="form-select" id="rv-stars"><option value="5">★★★★★ — 5 Stars</option><option value="4">★★★★☆ — 4 Stars</option><option value="3">★★★☆☆ — 3 Stars</option></select></div>
+      </div>
+      <div class="form-field"><label class="form-label">Review Text *</label><textarea class="form-textarea" id="rv-text" placeholder="Customer ki review yahan likhein..."></textarea></div>
+      <div class="form-field"><label class="form-label">Status</label><select class="form-select" id="rv-status"><option value="approved">✅ Approved (Website pe dikhega)</option><option value="pending">⏳ Pending (Hidden)</option></select></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('reviewModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveReview()">💾 Save Review</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ TESTIMONIAL MODAL ══ -->
+<div class="modal-overlay" id="testiModal">
+  <div class="modal-box" style="width:480px;">
+    <div class="modal-head"><h3>Add Customer Testimonial</h3><button class="modal-close" onclick="closeModal('testiModal')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-field"><label class="form-label">Customer Name *</label><input class="form-input" id="ti-name" placeholder="Ramesh Patil"></div>
+        <div class="form-field"><label class="form-label">Location</label><input class="form-input" id="ti-loc" placeholder="Pune, Maharashtra"></div>
+      </div>
+      <div class="form-field"><label class="form-label">YouTube Video ID *</label><input class="form-input" id="ti-ytid" placeholder="e.g. dQw4w9WgXcQ (video URL ke last part)"><p style="font-size:0.7rem;color:var(--muted);margin-top:4px;">💡 youtube.com/watch?v=<strong>THIS_PART</strong></p></div>
+      <div class="form-field"><label class="form-label">Short Review Text</label><textarea class="form-textarea" id="ti-text" placeholder="Customer ne kya bola..."></textarea></div>
+      <div class="form-grid">
+        <div class="form-field"><label class="form-label">Star Rating</label><select class="form-select" id="ti-stars"><option value="5">★★★★★</option><option value="4">★★★★☆</option></select></div>
+        <div class="form-field"><label class="form-label">Status</label><select class="form-select" id="ti-status"><option value="active">✅ Active</option><option value="hidden">⏸ Hidden</option></select></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('testiModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveTestimonial()">💾 Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="assets/js/admin/admin-api.js"></script>
+<script src="assets/js/admin/admin-auth.js"></script>
+<script src="assets/js/admin/admin-data.js"></script>
+<script src="assets/js/admin/admin-settings.js"></script>
+<script src="assets/js/admin/admin-main.js"></script>
+</body>
+</html>
+

@@ -11,6 +11,8 @@ saylo_config.php
 *.sql
 *.sql.gz
 *.dump
+!database/schema/*.sql
+!database/migrations/*.sql
 /backups/
 /backup.html
 /products_data.json
@@ -60,7 +62,6 @@ debug_*.html
 # Restructured private files
 /config/saylo_config.php
 /storage/
-/public/saylo_admin.html
 /public/images/test_*.jpg
 /public/images/test_*.jpeg
 /public/images/test_*.png
