@@ -32,6 +32,16 @@ class Auth
         ini_set('session.use_strict_mode', '1');
         ini_set('session.use_only_cookies', '1');
 
+        $customSessionPath = (string) ($this->config['session_save_path'] ?? '');
+        if ($customSessionPath !== '') {
+            if (!is_dir($customSessionPath)) {
+                @mkdir($customSessionPath, 0700, true);
+            }
+            if (is_dir($customSessionPath) && is_writable($customSessionPath)) {
+                session_save_path($customSessionPath);
+            }
+        }
+
         session_name('SAYLOSESSID');
         session_set_cookie_params([
             'lifetime' => 0,

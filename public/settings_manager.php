@@ -26,9 +26,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         try {
             if (isset($_POST['wa_number'])) {
                 $wa = preg_replace('/\D+/', '', (string) $_POST['wa_number']) ?? '';
-                if ($wa !== '' && strlen($wa) >= 10) {
-                    $settings->set('wa_number', $wa);
+                if ($wa !== '' && strlen($wa) < 10) {
+                    throw new RuntimeException('WhatsApp number must contain at least 10 digits.');
                 }
+                $settings->set('wa_number', $wa);
+                $settings->set('whatsapp', $wa);
             }
             if (isset($_POST['email'])) {
                 $email = Response::cleanString($_POST['email'], 255);

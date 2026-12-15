@@ -2,20 +2,36 @@
 
 ## Automated Checks
 
-1. **PHP syntax lint:**
+1. **PHP syntax lint (20 files):**
    ```powershell
-   Get-ChildItem -Recurse -Filter '*.php' 'app','config','public' | ForEach-Object { php -l $_.FullName }
+   Get-ChildItem -Recurse -Filter '*.php' 'app','config','public','tests' | ForEach-Object { php -l $_.FullName }
    ```
-2. **JavaScript syntax lint:**
+2. **JavaScript syntax lint (10 files):**
    ```powershell
    Get-ChildItem -Recurse -Filter '*.js' 'public\assets\js' | ForEach-Object { node --check $_.FullName }
    ```
-3. **API, Security, Isolation & Unit Regression Suite:**
+3. **Unauthenticated API, Security, Isolation & Unit Regression Suite (`79/79 passed`):**
    ```powershell
    php -S 127.0.0.1:8000 -t public
    php tests\run_tests.php
    ```
-   Currently covers **77 automated assertions**: public API contract, header hardening, routing/HTTP methods, 401 enforcement on all admin API actions and standalone managers, 404 isolation of private files, URL/YouTube validators, rate-limiting logic, fake PHP upload rejection, and backup traversal/schema validation.
+   Covers public API contract, security headers, no wildcard CORS, 400/404/405 routing, 401 enforcement on all admin API actions and standalone managers, 404 isolation of private files, URL/YouTube validators, rate-limiting logic, fake PHP upload rejection, backup traversal/schema/empty-tables validation, and credential stripping on restore.
+
+4. **Authenticated E2E, Upload Security & Backup Integrity Suite (`tests/authenticated_e2e_test.php`):**
+   **Fail-closed** — exits with code `2` unless `SAYLO_ENV_FILE` points to an isolated test env file with `DB_NAME=sayloherbs_test` and `SELECT DATABASE() === 'sayloherbs_test'`.
+   After running [database/schema/setup_test_db.sql](../database/schema/setup_test_db.sql) and importing `database/schema/schema.sql`, create a temporary untracked `.env.test` (with `DB_NAME=sayloherbs_test`, `SAYLO_REQUIRED_DB=sayloherbs_test`, isolated temp upload/backup/log/session dirs, `MAIL_ENABLED=false`), start the isolated loopback server on port `8001`, and execute:
+   ```powershell
+   $env:SAYLO_ENV_FILE = "$PWD\.env.test"
+   php -S 127.0.0.1:8001 -t public
+   # In a second terminal:
+   $env:SAYLO_ENV_FILE = "$PWD\.env.test"
+   $env:SAYLO_TEST_LEGACY_PASS = '<temporary-test-password>'
+   php tests\authenticated_e2e_test.php
+   ```
+   **Status:** Implemented and fail-closed guard verified (`exit 2` without env). Execution blocked until `sayloherbs_test` and `saylo_test` are provisioned by a privileged MySQL user (`saylo_dev` is restricted to `sayloherbs_local` only).
+
+> **Apache Note:** Built-in PHP server ignores `.htaccess`; `public/images/.htaccess` execution blocks must be verified on Apache/Hostinger staging.
+> Never test real WhatsApp messages, emails, orders, or enquiries against production services.
 
 ## Manual / Browser Verification Checklist
 

@@ -45,7 +45,7 @@ function adminExtractYtId(input) {
   return m ? m[1] : '';
 }
 
-function adminApi(action, body, method) {
+function adminApi(action, body, method, queryParams) {
   var isFormData = (typeof FormData !== 'undefined' && body instanceof FormData);
   var httpMethod = method || (body !== undefined && body !== null ? 'POST' : 'GET');
   var opts = {
@@ -66,7 +66,16 @@ function adminApi(action, body, method) {
     }
   }
 
-  return fetch(ADMIN_API_URL + '?action=' + encodeURIComponent(action), opts)
+  var url = ADMIN_API_URL + '?action=' + encodeURIComponent(action);
+  if (queryParams && typeof queryParams === 'object') {
+    Object.keys(queryParams).forEach(function (k) {
+      if (queryParams[k] !== undefined && queryParams[k] !== null && queryParams[k] !== '') {
+        url += '&' + encodeURIComponent(k) + '=' + encodeURIComponent(String(queryParams[k]));
+      }
+    });
+  }
+
+  return fetch(url, opts)
     .then(function (r) {
       return r.json().then(function (data) {
         if (r.status === 401 && action !== 'admin_login' && action !== 'admin_check') {

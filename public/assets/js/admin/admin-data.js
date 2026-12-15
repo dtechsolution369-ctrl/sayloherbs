@@ -60,11 +60,8 @@ function renderDashboard() {
 function renderOrders() {
   var searchEl = document.getElementById('orderSearch');
   var q = searchEl ? searchEl.value.trim() : '';
-  var urlAction = q ? ('get_orders&search=' + encodeURIComponent(q)) : 'get_orders';
 
-  // Fetch directly so query string keeps search parameter clean
-  fetch(ADMIN_API_URL + '?action=' + urlAction, { credentials: 'same-origin' })
-    .then(function (r) { return r.json(); })
+  adminApi('get_orders', null, 'GET', q ? { search: q } : null)
     .then(function (resp) {
       var tb = document.getElementById('ordersTbody');
       if (!tb) return;
@@ -175,10 +172,23 @@ function renderProducts() {
         + '<div class="prod-card-name">' + adminEscapeHtml(p.name) + '</div>'
         + '<div class="prod-card-price">Rs.' + adminEscapeHtml(p.price) + ' <span class="badge ' + (p.status === 'active' ? 'badge-green' : 'badge-orange') + '" style="margin-left:6px;">' + adminEscapeHtml(p.status) + '</span></div>'
         + '<div class="prod-card-actions">'
-        + '<button class="btn btn-ghost btn-sm" onclick="editProduct(\'' + idAttr + '\')">✏️ Edit</button>'
-        + '<button class="btn btn-danger btn-sm" onclick="deleteProduct(\'' + idAttr + '\')">🗑 Delete</button>'
+        + '<button class="btn btn-ghost btn-sm" data-action="edit-product" data-id="' + idAttr + '">✏️ Edit</button>'
+        + '<button class="btn btn-danger btn-sm" data-action="delete-product" data-id="' + idAttr + '">🗑 Delete</button>'
         + '</div></div></div>';
     }).join('');
+    bindProductGridActions(grid);
+  });
+}
+
+function bindProductGridActions(grid) {
+  if (grid.dataset.actionsBound) return;
+  grid.dataset.actionsBound = '1';
+  grid.addEventListener('click', function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest('button[data-action]') : null;
+    if (!btn) return;
+    var pid = btn.getAttribute('data-id') || '';
+    if (btn.getAttribute('data-action') === 'edit-product') editProduct(pid);
+    if (btn.getAttribute('data-action') === 'delete-product') deleteProduct(pid);
   });
 }
 
@@ -189,6 +199,8 @@ function openProductModal(id) {
   document.getElementById('pm-name').value = p ? (p.name || '') : '';
   document.getElementById('pm-cat').value = p ? (p.cat || 'Hair Care') : 'Hair Care';
   document.getElementById('pm-price').value = p ? (p.price || '') : '';
+  var mrpInp = document.getElementById('pm-mrp');
+  if (mrpInp) mrpInp.value = p ? (p.mrp || '') : '';
   document.getElementById('pm-icon').value = p ? (p.icon || '🌿') : '🌿';
   document.getElementById('pm-mainimg').value = p ? (p.main_img || p.mainImg || '') : '';
   document.getElementById('pm-desc').value = p ? (p.description || p.desc || '') : '';
@@ -232,12 +244,15 @@ function saveProduct() {
   var name = document.getElementById('pm-name').value.trim();
   if (!name) { alert('Product name required'); return; }
   var priceVal = parseFloat(document.getElementById('pm-price').value) || 0;
+  var mrpInp = document.getElementById('pm-mrp');
+  var existingProd = editingProd ? _cachedProducts.find(function (x) { return String(x.id) === String(editingProd); }) : null;
+  var mrpVal = (mrpInp && mrpInp.value !== '') ? (parseFloat(mrpInp.value) || priceVal) : (existingProd ? (parseFloat(existingProd.mrp) || priceVal) : priceVal);
   var prod = {
     id: editingProd || ('p' + Date.now()),
     name: name,
     cat: document.getElementById('pm-cat').value,
     price: priceVal,
-    mrp: priceVal,
+    mrp: mrpVal,
     icon: document.getElementById('pm-icon').value || '🌿',
     mainImg: document.getElementById('pm-mainimg').value.trim(),
     desc: document.getElementById('pm-desc').value,

@@ -69,8 +69,9 @@ class UploadService
         }
 
         $imgMime = (string) ($imgInfo['mime'] ?? '');
-        if (!array_key_exists($imgMime, self::MIME_TO_EXT)) {
-            throw new RuntimeException('Unsupported image format.');
+        if (!array_key_exists($imgMime, self::MIME_TO_EXT) || $imgMime !== $detectedMime) {
+            Logger::warning('Rejected upload with mismatched MIME metadata', ['finfo' => $detectedMime, 'img' => $imgMime]);
+            throw new RuntimeException('Uploaded image format is inconsistent or unsupported.');
         }
 
         if (!is_dir($this->uploadDir) && !@mkdir($this->uploadDir, 0755, true)) {

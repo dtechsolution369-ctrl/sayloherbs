@@ -48,4 +48,19 @@ Browser (Storefront / Admin)
 - `Middleware/Auth.php` — Hardened session cookie (`HttpOnly`, `SameSite=Lax`, `Secure` on HTTPS, `use_strict_mode`), idle/absolute timeouts, session ID regeneration, CSRF tokens, hashed-IP login rate limiting.
 - `Services/SettingsService.php` — `saylo_settings` accessors + `password_verify()` with seamless legacy plaintext-to-hash upgrade on login.
 - `Services/UploadService.php` — Strict MIME (`finfo`), `getimagesize()`, allowlisted extension mapping, random filenames, traversal checks.
-- `Services/BackupService.php` — Private-storage JSON backups, retention limit (10), `MAIL_ENABLED=false` guard, pre-flight table/column validation, atomic transactional restore preserving string primary keys.
+- `Services/BackupService.php` — Private-storage JSON backups, retention limit (10), `MAIL_ENABLED=false` guard, excludes `admin_password`/`backup_email` from exports and preserves them across restore, pre-flight table/column validation, atomic InnoDB transactional restore preserving string primary keys.
+
+## Storefront Order, Enquiry, Review & Newsletter Flow Analysis
+
+| Workflow | Current Mechanism | Saves to DB? | Sends Email? | Opens WhatsApp? | API Endpoint Ready? |
+|---|---|---|---|---|---|
+| Product Order (`sendOrder()`) | Saves to browser `localStorage` (`saylo_orders`), opens `wa.me/<WA>` pre-filled message | **No** | No | Yes | **Yes** (`POST save_order`) |
+| Business Enquiry (`sendBF()`) | Saves to browser `localStorage` (`saylo_enquiries`), opens `wa.me/<WA>` pre-filled message | **No** | No | Yes | **Yes** (`POST save_enquiry`) |
+| Customer Review (`submitRev()`) | Saves to browser `localStorage` (`saylo_reviews`) only (local to user's device) | **No** | No | No | Needs public moderated endpoint (`status='pending'`) |
+| Newsletter (`subNL()`) | Shows confirmation `alert()` only | **No** | No | No | No table/endpoint yet |
+
+**Recommended integration (requires approval before changing customer workflow):**
+1. Wire `sendOrder()` to `POST saylo_api.php?action=save_order` first (with graceful fallback if offline), then open WhatsApp including the returned order reference ID.
+2. Wire `sendBF()` to `POST saylo_api.php?action=save_enquiry` first, then open WhatsApp with the enquiry ID.
+3. Add a rate-limited, validated public review submission endpoint storing rows with `status='pending'` for admin moderation (removing client-side `localStorage` fake `"Verified"` reviews).
+4. Add a `saylo_subscribers` table and endpoint (or remove the newsletter UI) so emails are not silently discarded.

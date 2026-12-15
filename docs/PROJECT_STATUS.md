@@ -11,17 +11,24 @@ Active local branch: **`modernize/phase4-5`** (branched cleanly from `main` at `
 | `cce6d44` | Separated `public/`, `config/`, `storage/` | Verified |
 | `ccc9a99` | Modularized storefront CSS/JS (`index.html`: 2,574 → 623 lines; 6–7 duplicate `public_data` calls → **1**) | Verified |
 | `6a9513d` | Modularized backend (`app/`), session+CSRF auth, rate limiting, upload/backup hardening, protected legacy PHP endpoints, `tests/run_tests.php` (**77/77 passing**) | Verified |
-| *(this commit)* | Admin panel modularization & credential removal (`saylo_admin.html`: 1,923 → 783 lines), un-ignored sanitized `public/saylo_admin.html`, sanitized schema/migrations, docs suite | Verified (unauth & login-rejection UI) |
+| `57c8bd4` | Admin panel modularization & credential removal (`saylo_admin.html`: 1,923 → 783 lines), un-ignored sanitized `public/saylo_admin.html`, sanitized schema/migrations, docs suite | Verified (unauth & login-rejection UI) |
+| *(this commit)* | Second-pass security fixes (backup credential exclusion/preservation, fail-closed `SAYLO_REQUIRED_DB`, skip `saylo_config.php` when `.env` sets `DB_NAME`, duplicate settings sync, `renderOrders` session handling, delegated product button handlers, `pm-mrp` field, bfcache back-button guard, `saveProductsFile` sanitization, MIME equality check), DB/workflow audits, `tests/authenticated_e2e_test.php`, `database/schema/setup_test_db.sql` | **79/79** unauth/unit passed; E2E suite blocked on `sayloherbs_test` DB provisioning |
 
 ## What Is Verified
 
-- PHP 8.3.37 CLI + built-in server running on `127.0.0.1:8000` with `-t public`.
-- All 18 PHP files pass `php -l`.
-- All storefront JS (5 files) and admin JS (5 files) pass `node --check`.
-- Storefront renders 14/14 product cards and images (HTTP 200), 2 hero slides, 2 YouTube cards (no `"undefined"`), 1 testimonial, 0 console errors.
-- `public_data` fires exactly **1 time** on initial storefront load (down from 6 desktop / 7 mobile).
-- Automated test suite `php tests/run_tests.php` passed **77/77** checks (public contract, security headers, no wildcard CORS, 400/404/405 routing, 401 on all protected APIs & standalone managers, 404 private path isolation, URL/YT/rate-limit/upload/backup unit tests).
-- Admin login screen verified zero hardcoded credentials, zero default password hint, and no auto-login.
+- PHP 8.3.37 CLI + built-in server on `127.0.0.1:8000` with `-t public`.
+- All **20/20** PHP files pass `php -l`; all **10/10** JS files pass `node --check`.
+- Unauthenticated/security/unit suite `php tests/run_tests.php`: **79/79 passed, 0 failed**.
+- `tests/authenticated_e2e_test.php` fail-closed guard verified (exits `2` when `SAYLO_ENV_FILE` is missing).
+- All 11 tables in `sayloherbs_local` verified **InnoDB** (atomic `DELETE`+`INSERT` rollback guaranteed in InnoDB).
+- `saylo_dev` grants verified restricted to `SELECT, INSERT, UPDATE, DELETE` on `sayloherbs_local.*` only (cannot create `sayloherbs_test`).
+- Storefront verified: `1` `public_data` call, `14/14` product cards/images, `0` console errors.
+- Admin login verified: zero hardcoded credentials/hints, no auto-login, hidden shell, wrong password returns 401 cleanly.
+
+## Blocked / Awaiting Action
+
+- **Isolated `sayloherbs_test` E2E run:** `saylo_dev` lacks `CREATE DATABASE` / `CREATE USER` privileges and no root credential is available in this environment. Run [database/schema/setup_test_db.sql](../database/schema/setup_test_db.sql) in MySQL Workbench (or `mysql -u root -p`), load [database/schema/schema.sql](../database/schema/schema.sql), and supply/configure `.env.test` to run `tests/authenticated_e2e_test.php` + authenticated browser QA on port `8001`.
+- **Apache `.htaccess` execution block test:** Unverified under PHP built-in server; verify on Apache/Hostinger staging.
 
 ## Known Issues / Pending Decisions
 

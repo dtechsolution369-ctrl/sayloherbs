@@ -27,6 +27,12 @@ class BackupService
         'saylo_settings',
     ];
 
+    /** Sensitive settings keys that must never be exported or overwritten via backup restore. */
+    public const EXCLUDED_SETTING_KEYS = [
+        'admin_password',
+        'backup_email',
+    ];
+
     private const MAX_RETENTION = 10;
 
     private PDO $db;
@@ -41,22 +47,29 @@ class BackupService
     }
 
     /**
-     * @return array{filename: string, data: array<string, mixed>, email_sent: bool, email_note: string}
+     * @return array{filename: string, data: array<string, mixed>, email_sent: bool, email_note: string, excluded_settings: string[]}
      */
     public function createBackup(): array
     {
         $this->ensureBackupDir();
 
         $backup = [
-            'version' => '2.0',
+            'version' => '2.1',
             'created_at' => gmdate('c'),
             'site' => 'Saylo Herbs India',
             'tables' => [],
         ];
 
         foreach (self::ALLOWED_TABLES as $tbl) {
-            $stmt = $this->db->query("SELECT * FROM `{$tbl}`");
-            $backup['tables'][$tbl] = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            if ($tbl === 'saylo_settings') {
+                $placeholders = implode(', ', array_fill(0, count(self::EXCLUDED_SETTING_KEYS), '?'));
+                $stmt = $this->db->prepare("SELECT * FROM `saylo_settings` WHERE `key` NOT IN ({$placeholders})");
+                $stmt->execute(self::EXCLUDED_SETTING_KEYS);
+                $backup['tables'][$tbl] = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            } else {
+                $stmt = $this->db->query("SELECT * FROM `{$tbl}`");
+                $backup['tables'][$tbl] = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            }
         }
 
         $filename = 'backup_' . date('Ymd_His') . '_' . bin2hex(random_bytes(3)) . '.json';
@@ -84,6 +97,7 @@ class BackupService
             'data' => $backup,
             'email_sent' => false,
             'email_note' => $emailNote,
+            'excluded_settings' => self::EXCLUDED_SETTING_KEYS,
         ];
     }
 
@@ -130,11 +144,11 @@ class BackupService
      */
     public function restoreBackup(array $payload, bool $dryRun = false): array
     {
-        if (!isset($payload['tables']) || !is_array($payload['tables'])) {
-            throw new RuntimeException('Invalid backup payload: missing tables object.');
+        if (!isset($payload['tables']) || !is_array($payload['tables']) || empty($payload['tables'])) {
+            throw new RuntimeException('Invalid backup payload: missing or empty tables object.');
         }
 
-        // Phase 1: Validate every table and column BEFORE mutating anything
+        // Phase 1: Validate every table, column, and setting key BEFORE mutating anything
         $validated = [];
         foreach ($payload['tables'] as $tbl => $rows) {
             if (!is_string($tbl) || !in_array($tbl, self::ALLOWED_TABLES, true)) {
@@ -144,6 +158,7 @@ class BackupService
                 throw new RuntimeException("Invalid row list for table {$tbl}.");
             }
             $schemaCols = $this->getTableColumns($tbl);
+            $cleanRows = [];
             foreach ($rows as $idx => $row) {
                 if (!is_array($row)) {
                     throw new RuntimeException("Invalid row #{$idx} in table {$tbl}.");
@@ -153,8 +168,13 @@ class BackupService
                         throw new RuntimeException("Unknown column '{$col}' for table {$tbl}.");
                     }
                 }
+                // Never allow backup restore to overwrite credentials or backup email
+                if ($tbl === 'saylo_settings' && isset($row['key']) && in_array((string) $row['key'], self::EXCLUDED_SETTING_KEYS, true)) {
+                    continue;
+                }
+                $cleanRows[] = $row;
             }
-            $validated[$tbl] = $rows;
+            $validated[$tbl] = $cleanRows;
         }
 
         if ($dryRun) {
@@ -162,15 +182,21 @@ class BackupService
             foreach ($validated as $tbl => $rows) {
                 $counts[$tbl] = count($rows);
             }
-            return ['restored' => $counts, 'dry_run' => true];
+            return ['restored' => $counts, 'dry_run' => true, 'preserved_settings' => self::EXCLUDED_SETTING_KEYS];
         }
 
-        // Phase 2: Atomic transactional restore preserving primary keys
+        // Phase 2: Atomic transactional restore preserving primary keys (InnoDB tables)
         $restored = [];
         $this->db->beginTransaction();
         try {
             foreach ($validated as $tbl => $rows) {
-                $this->db->exec("DELETE FROM `{$tbl}`");
+                if ($tbl === 'saylo_settings') {
+                    $placeholders = implode(', ', array_fill(0, count(self::EXCLUDED_SETTING_KEYS), '?'));
+                    $delStmt = $this->db->prepare("DELETE FROM `saylo_settings` WHERE `key` NOT IN ({$placeholders})");
+                    $delStmt->execute(self::EXCLUDED_SETTING_KEYS);
+                } else {
+                    $this->db->exec("DELETE FROM `{$tbl}`");
+                }
                 $count = 0;
 
                 foreach ($rows as $row) {
@@ -188,7 +214,7 @@ class BackupService
             }
             $this->db->commit();
             Logger::info('Backup restored successfully', ['tables' => $restored]);
-            return ['restored' => $restored, 'dry_run' => false];
+            return ['restored' => $restored, 'dry_run' => false, 'preserved_settings' => self::EXCLUDED_SETTING_KEYS];
         } catch (Throwable $e) {
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();

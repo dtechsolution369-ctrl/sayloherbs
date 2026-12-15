@@ -96,3 +96,10 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   checkAdminSession();
 });
+
+// Prevent browser back-button (bfcache) from showing stale authenticated admin UI after logout
+window.addEventListener('pageshow', function (e) {
+  if (e.persisted) {
+    checkAdminSession();
+  }
+});

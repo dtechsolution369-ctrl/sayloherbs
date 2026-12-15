@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Saylo Herbs India — Admin Panel</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -615,8 +618,9 @@
           </select>
         </div>
       </div>
-      <div class="form-grid">
-        <div class="form-field"><label class="form-label">Price (₹) *</label><input class="form-input" id="pm-price" type="number" placeholder="299"></div>
+      <div class="form-grid-3">
+        <div class="form-field"><label class="form-label">Price (₹) *</label><input class="form-input" id="pm-price" type="number" min="0" step="0.01" placeholder="299"></div>
+        <div class="form-field"><label class="form-label">MRP (₹)</label><input class="form-input" id="pm-mrp" type="number" min="0" step="0.01" placeholder="399"></div>
         <div class="form-field"><label class="form-label">Emoji Icon</label><input class="form-input" id="pm-icon" placeholder="🧴" maxlength="4"></div>
       </div>
 
@@ -628,7 +632,7 @@
         <div style="margin-bottom:10px;">
           <label style="display:block;background:linear-gradient(135deg,var(--g700),var(--g600));color:white;text-align:center;padding:12px;border-radius:10px;cursor:pointer;font-size:0.85rem;font-weight:600;">
             📷 Phone Gallery se Upload Karo
-            <input type="file" accept="image/*" id="pm-img-file" style="display:none;" onchange="handleImgUpload(this)">
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" id="pm-img-file" style="display:none;" onchange="handleImgUpload(this)">
           </label>
           <p style="font-size:0.68rem;color:var(--muted);margin-top:5px;text-align:center;">JPG, PNG — Max 2MB • Gallery ya Camera se seedha upload</p>
         </div>

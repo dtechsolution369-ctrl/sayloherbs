@@ -212,11 +212,48 @@ class AdminController
         if (!is_dir($dir)) {
             @mkdir($dir, 0750, true);
         }
-        $json = json_encode($prods, JSON_UNESCAPED_UNICODE);
+        $sanitized = [];
+        foreach ($prods as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            $banners = [];
+            if (isset($item['banners']) && is_array($item['banners'])) {
+                foreach (array_slice($item['banners'], 0, 4) as $b) {
+                    if (!is_array($b)) {
+                        continue;
+                    }
+                    $bImg = (string) ($b['img'] ?? '');
+                    $banners[] = [
+                        'img' => str_starts_with($bImg, 'data:') ? '' : Response::cleanUrl($bImg, true),
+                        'txt' => Response::cleanString($b['txt'] ?? '', 500),
+                    ];
+                }
+            }
+            $mainRaw = (string) ($item['mainImg'] ?? $item['main_img'] ?? '');
+            $sanitized[] = [
+                'id' => preg_replace('/[^a-zA-Z0-9_-]/', '', Response::cleanString($item['id'] ?? '', 50)) ?: '',
+                'name' => Response::cleanString($item['name'] ?? '', 200),
+                'cat' => Response::cleanString($item['cat'] ?? '', 100),
+                'price' => max(0.0, (float) ($item['price'] ?? 0)),
+                'mrp' => max(0.0, (float) ($item['mrp'] ?? $item['price'] ?? 0)),
+                'icon' => Response::cleanString($item['icon'] ?? '🌿', 10) ?: '🌿',
+                'mainImg' => str_starts_with($mainRaw, 'data:') ? '' : Response::cleanUrl($mainRaw, true),
+                'desc' => Response::cleanString($item['desc'] ?? $item['description'] ?? '', 2000),
+                'about' => Response::cleanString($item['about'] ?? '', 4000),
+                'how' => Response::cleanString($item['how'] ?? $item['how_to_use'] ?? '', 4000),
+                'ings' => Response::cleanString($item['ings'] ?? $item['ingredients'] ?? '', 2000),
+                'benefits' => Response::cleanString($item['benefits'] ?? '', 4000),
+                'status' => in_array($item['status'] ?? 'active', ['active', 'inactive'], true) ? (string) $item['status'] : 'active',
+                'rating' => Response::cleanString($item['rating'] ?? '4.8', 10) ?: '4.8',
+                'banners' => $banners,
+            ];
+        }
+        $json = json_encode($sanitized, JSON_UNESCAPED_UNICODE);
         if ($json === false || file_put_contents($file, $json, LOCK_EX) === false) {
             Response::err('Failed to write products snapshot.', 500);
         }
-        Response::ok(['saved' => count($prods)]);
+        Response::ok(['saved' => count($sanitized)]);
     }
 
     // ─────────── HERO, LOGO & SETTINGS ───────────
@@ -334,6 +371,9 @@ class AdminController
             $val = Response::cleanString($body[$inputKey], 300);
             if ($inputKey === 'wa') {
                 $val = preg_replace('/\D+/', '', $val) ?? '';
+                if ($val !== '' && strlen($val) < 10) {
+                    Response::err('WhatsApp number must contain at least 10 digits.');
+                }
             } elseif (in_array($inputKey, ['yt', 'fb', 'ig', 'tw'], true) && $val !== '') {
                 $val = Response::cleanUrl($val, false);
                 if ($val === '') {
@@ -345,9 +385,30 @@ class AdminController
             $this->settings->set($dbKey, $val);
         }
 
+        // Keep legacy duplicate social/whatsapp keys synchronized to prevent admin/storefront drift
+        if (array_key_exists('wa', $body)) {
+            $this->settings->set('whatsapp', $this->settings->get('wa_number', '') ?? '');
+        }
+        if (array_key_exists('yt', $body)) {
+            $this->settings->set('social_yt', $this->settings->get('yt_url', '') ?? '');
+        }
+        if (array_key_exists('ig', $body)) {
+            $this->settings->set('social_ig', $this->settings->get('ig_url', '') ?? '');
+        }
+        if (array_key_exists('yt', $body) || array_key_exists('fb', $body) || array_key_exists('ig', $body) || array_key_exists('tw', $body) || array_key_exists('email', $body)) {
+            $socialBlob = [
+                'yt' => $this->settings->get('yt_url', '') ?? '',
+                'fb' => $this->settings->get('fb_url', '') ?? '',
+                'ig' => $this->settings->get('ig_url', '') ?? '',
+                'tw' => $this->settings->get('tw_url', '') ?? '',
+                'email' => $this->settings->get('email', '') ?? '',
+            ];
+            $this->settings->set('social', (string) json_encode($socialBlob, JSON_UNESCAPED_UNICODE));
+        }
+
         if (isset($body['new_password']) && is_string($body['new_password']) && $body['new_password'] !== '') {
-            if (strlen($body['new_password']) < 8) {
-                Response::err('New password must be at least 8 characters.');
+            if (trim($body['new_password']) === '' || strlen($body['new_password']) < 8) {
+                Response::err('New password must be at least 8 non-whitespace characters.');
             }
             $this->settings->updateAdminPassword($body['new_password']);
         }

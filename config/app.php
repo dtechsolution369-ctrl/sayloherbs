@@ -19,7 +19,8 @@ spl_autoload_register(static function (string $class) use ($rootDir): void {
     }
 });
 
-Env::load($rootDir . '/.env');
+$envFile = getenv('SAYLO_ENV_FILE') ?: ($rootDir . '/.env');
+Env::load($envFile);
 
 $originsRaw = Env::get('ALLOWED_ORIGINS', 'http://127.0.0.1:8000,http://localhost:8000') ?? '';
 $allowedOrigins = array_values(array_filter(array_map('trim', explode(',', $originsRaw))));
@@ -29,11 +30,13 @@ $config = [
     'debug' => Env::bool('APP_DEBUG', false),
     'root_dir' => $rootDir,
     'public_dir' => $rootDir . '/public',
-    'uploads_dir' => $rootDir . '/public/images',
+    'uploads_dir' => Env::get('SAYLO_UPLOADS_DIR') ?: ($rootDir . '/public/images'),
     'storage_dir' => $rootDir . '/storage',
-    'products_json' => $rootDir . '/storage/data/products_data.json',
-    'backups_dir' => $rootDir . '/storage/backups',
-    'logs_dir' => $rootDir . '/storage/logs',
+    'products_json' => Env::get('SAYLO_PRODUCTS_JSON') ?: ($rootDir . '/storage/data/products_data.json'),
+    'backups_dir' => Env::get('SAYLO_BACKUPS_DIR') ?: ($rootDir . '/storage/backups'),
+    'logs_dir' => Env::get('SAYLO_LOGS_DIR') ?: ($rootDir . '/storage/logs'),
+    'session_save_path' => Env::get('SAYLO_SESSION_PATH', '') ?? '',
+    'required_db' => Env::get('SAYLO_REQUIRED_DB', '') ?? '',
     'allowed_origins' => $allowedOrigins,
     'session_idle_timeout' => Env::int('SESSION_IDLE_TIMEOUT', 1800),
     'session_absolute_timeout' => Env::int('SESSION_ABSOLUTE_TIMEOUT', 28800),

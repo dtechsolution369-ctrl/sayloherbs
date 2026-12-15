@@ -2,6 +2,14 @@
 
 ## [Unreleased — Branch `modernize/phase4-5`] — 2026-12-15
 
+### Second-Pass Security & Integrity Fixes — 2026-12-15
+- `BackupService`: excluded `admin_password` and `backup_email` from backup exports, stripped them from restore payloads, preserved them across `DELETE FROM saylo_settings`, and rejected empty `tables` payloads.
+- `config/app.php`, `config/database.php`, `Auth.php`: added isolated env overrides (`SAYLO_ENV_FILE`, `SAYLO_UPLOADS_DIR`, `SAYLO_BACKUPS_DIR`, `SAYLO_LOGS_DIR`, `SAYLO_PRODUCTS_JSON`, `SAYLO_SESSION_PATH`), skipped loading `saylo_config.php` when `DB_NAME` is explicitly set in env, and added fail-closed `SAYLO_REQUIRED_DB` check.
+- `AdminController` & `settings_manager.php`: sanitized `saveProductsFile()`, added WA >= 10-digit validation, rejected whitespace-only passwords, and kept legacy duplicate social/WhatsApp keys synchronized.
+- `UploadService`: enforced `$detectedMime === $imgMime` equality check.
+- `admin-api.js`, `admin-data.js`, `admin-main.js`, `public/saylo_admin.html`: routed `renderOrders()` through `adminApi()` with `queryParams`, replaced inline product ID `onclick` interpolation with delegated `data-action`/`data-id` handlers, added `pm-mrp` field and preserved existing MRP on edits, added `no-cache` meta headers and `pageshow` bfcache auth re-check.
+- Added `database/schema/setup_test_db.sql` and fail-closed `tests/authenticated_e2e_test.php`; expanded `tests/run_tests.php` to **79/79 passing**.
+
 ### Added
 - `public/assets/css/{main,components,responsive,admin}.css`
 - `public/assets/js/{api,banners,products,ui,main}.js`

@@ -16,11 +16,27 @@
 | Medium | Raw exception message exposure (`check_banners.php`, API `catch` blocks) | Logged privately to `storage/logs/app.log` (secret-redacted); clients receive generic error messages. |
 | Medium | `saylo_admin.html` did not hide dashboard DOM before login | Added CSS gating (`body:not(.admin-authenticated)`) hiding sidebar and main content until verified. |
 
+## Second-Pass Security Regression Review Fixes (2026-12-15)
+
+| Severity | Finding | Remediation |
+|---|---|---|
+| High | `BackupService::createBackup()` exported `admin_password` and `backup_email` from `saylo_settings`, and `restoreBackup()` deleted all rows in `saylo_settings` (risking credential overwrite or admin lockout). | Added `BackupService::EXCLUDED_SETTING_KEYS`: excluded from exports, stripped from incoming restore payloads, and preserved via `DELETE ... WHERE key NOT IN (...)`. Also rejects empty `tables: {}` payloads. |
+| High | `config/database.php` loaded `config/saylo_config.php` even when `DB_NAME` was supplied via `.env`, risking accidental connection to `sayloherbs_local` from isolated test runs. | Skips `saylo_config.php` whenever `DB_NAME` is explicitly configured via env, and added fail-closed `SAYLO_REQUIRED_DB` verification immediately after connecting. |
+| Medium | `admin-data.js` `renderOrders()` used raw `fetch()` instead of `adminApi()`, bypassing automatic `401` session-expiry handling. | Added `queryParams` support to `adminApi()` and routed `renderOrders()` through it. |
+| Medium | `admin-data.js` interpolated product `id` into inline `onclick="editProduct('...')"` strings. | Replaced with `data-action`/`data-id` attributes and delegated click handler on `#productsGrid`. |
+| Medium | `AdminController::saveProductsFile()` wrote raw unsanitized JSON payloads. | Added server-side field and URL sanitization (`cleanUrl(..., true)`) matching `saveProduct()`. |
+| Medium | `UploadService::storeImage()` did not confirm `finfo` MIME matched `getimagesize()` MIME. | Added strict `$imgMime === $detectedMime` equality check. |
+| Medium | `AdminController::saveSettings()` did not sync legacy duplicate `saylo_settings` keys or validate minimum WA digit count; whitespace-only passwords were accepted. | Added WA >= 10-digit validation, non-whitespace password check, and synchronization of `whatsapp`, `social_yt`, `social_ig`, and `social` JSON keys. |
+| Low | Browser Back button (bfcache) could potentially flash stale admin HTML after logout. | Added `no-cache`/`no-store` meta tags to `public/saylo_admin.html` and `pageshow` (`e.persisted`) session re-check in `admin-main.js`. |
+| Low | `productModal` lacked an MRP input, causing edits to overwrite distinct MRP values with sale price. | Added `pm-mrp` input and preserved existing `mrp` on edits. |
+
 ## Remaining Risks Requiring Company Action
 
-1. **Rotate credentials before production deployment:** Rotate DB password (`config/saylo_config.php` / Hostinger) and admin password (via Admin Settings or `ADMIN_PASSWORD_HASH` in `.env`).
+1. **Rotate credentials before production deployment:** Rotate DB password (`config/saylo_config.php` / Hostinger) and admin password (via Admin Settings or `ADMIN_PASSWORD_HASH` in `.env`). Note: `saylo_settings_backup_20261205` may retain an older plaintext snapshot in `sayloherbs_local`.
 2. **Legacy commented credentials in `config/saylo_config.php`:** Remove commented-out production credentials once backed up securely in a password manager (file is gitignored).
-3. **Verify Git history:** Confirmed `1dea242` and `cce6d44` contain only `ADMIN_PASSWORD` constant references (not literal secret values). No history rewrite needed.
+3. **Apache-specific upload execution rules:** `public/images/.htaccess` and `public/.htaccess` are **unverified** under PHP's built-in dev server; verify directly on Apache/Hostinger staging before launch.
 4. **Hostinger document root & `storage/`:** Confirm production web root points to `public/` or keep `app/`, `config/`, `storage/` outside `public_html`.
 5. **Production HTTPS:** Verify `HTTPS` / `X-Forwarded-Proto: https` so session cookies carry the `Secure` attribute.
-6. **Review `public/images/` assets:** Audit untracked images and remove stale duplicates/test uploads (`test_1779787335.jpg`).
+6. **PHP `gd` extension:** Not currently enabled locally (not required for `getimagesize()`, but required if future image resizing/WebP conversion is added).
+7. **Review `public/images/` assets:** Audit untracked images and remove stale duplicates/test uploads (`test_1779787335.jpg`).
+8. **Authenticated E2E test execution:** Blocked locally until `sayloherbs_test` and restricted `saylo_test` user are created using [database/schema/setup_test_db.sql](../database/schema/setup_test_db.sql).

@@ -202,5 +202,24 @@ check('BackupService rejects unknown columns on restore', $badColRejected);
 $dryOk = $bs->restoreBackup(['tables' => ['saylo_products' => [['id' => 'test-dry', 'name' => 'Dry Run']]]], true);
 check('BackupService dry_run validates valid row preserving string id', $dryOk['dry_run'] === true && $dryOk['restored']['saylo_products'] === 1);
 
+$emptyRejected = false;
+try {
+    $bs->restoreBackup(['tables' => []], true);
+} catch (RuntimeException) {
+    $emptyRejected = true;
+}
+check('BackupService rejects empty tables object', $emptyRejected);
+
+$dryExclude = $bs->restoreBackup([
+    'tables' => [
+        'saylo_settings' => [
+            ['key' => 'brand_name', 'value' => 'Safe'],
+            ['key' => 'admin_password', 'value' => 'should-strip'],
+            ['key' => 'backup_email', 'value' => 'should-strip'],
+        ],
+    ],
+], true);
+check('BackupService strips admin_password & backup_email on restore', ($dryExclude['restored']['saylo_settings'] ?? -1) === 1);
+
 echo "\n=== SUMMARY: {$passed} passed, {$failed} failed ===\n";
 exit($failed > 0 ? 1 : 0);
