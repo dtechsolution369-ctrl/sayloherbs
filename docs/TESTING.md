@@ -6,10 +6,15 @@
    ```powershell
    Get-ChildItem -Recurse -Filter '*.php' 'app','config','public','tests','tools' | ForEach-Object { php -l $_.FullName }
    ```
-2. **JavaScript syntax lint (11 files):**
+2. **JavaScript syntax lint (12 files):**
    ```powershell
-   Get-ChildItem -Recurse -Filter '*.js' 'public\assets\js' | ForEach-Object { node --check $_.FullName }
+   Get-ChildItem -Recurse -Include '*.js' 'public\assets\js','tests' | ForEach-Object { node --check $_.FullName }
    ```
+3. **Product Interaction & Side Panel UX Regression Suite (`15/15 passed`):**
+   ```powershell
+   node tests\product_ux_test.js
+   ```
+   Covers single-click `openPanel(i, this)` (no `.flipped` rotation), independent share/buy `stopPropagation()`, all 14 migrated products swapping `#sp-img` across `Overview`/`Benefits`/`Ingredients`/`How To Use`/`Reviews`, zero duplicate images inside `#spc-*`, all 7 text-only slots preserved (`Saylo Khaj Ointement` + 6 `"How It Works"` notes), `IMAGE_OPT_ENABLED=false` PNG fallback, `Escape` close, focus restoration (`preventScroll`), 5× repeated open/close, and category filter preservation.
 3. **Image Optimization & Kill-Switch Suite (`20/20` PHP + `11/11` JS unit tests):**
    ```powershell
    php tests\image_opt_test.php

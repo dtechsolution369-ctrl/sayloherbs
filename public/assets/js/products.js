@@ -79,10 +79,27 @@ var STAR_E = '<svg class="se" viewBox="0 0 20 20"><path d="M10 2l2 5h5l-4 3 1.5 
 
 var DEFAULT_PRODS_BACKUP = null;
 var curProd = 0;
-var spTabOn = 'benefits';
-var _lf = -1;
-var _lastClick = -1;
-var _lastTime = 0;
+var spTabOn = 'overview';
+var _panelTriggerEl = null;
+
+var SP_BANNER_SLOT_BY_TAB = {
+  overview: -1,
+  benefits: 3,
+  ingr: 1,
+  howto: 0,
+  reviews: -1
+};
+
+var SP_BOTTLE_BY_CAT = {
+  'Hair Care':   '<div class="b-hairoil" style="transform:scale(1.4)"><div class="bcap"></div><div class="bneck"></div><div class="bbody"><div class="blabel">SAYLO HAIR OIL</div></div></div>',
+  'Joint Care':  '<div class="b-rollon" style="transform:scale(1.4)"><div class="rball"></div><div class="rring"></div><div class="rbody"><div class="rlabel">PAIN ROLL-ON</div></div></div>',
+  'Pain Relief': '<div class="b-rollon" style="transform:scale(1.4)"><div class="rball"></div><div class="rring"></div><div class="rbody"><div class="rlabel">PAIN ROLL-ON</div></div></div>',
+  'Digestion':   '<div class="b-syrup" style="transform:scale(1.3)"><div class="scap"></div><div class="sneck"></div><div class="sbody"><div class="slabel">PACHAN SYRUP</div></div></div>',
+  'Immunity':    '<div class="b-syrup" style="transform:scale(1.3)"><div class="scap"></div><div class="sneck"></div><div class="sbody"><div class="slabel">SYRUP</div></div></div>',
+  'Oral Care':   '<div class="b-tooth" style="transform:scale(1.3)"><div class="tlid"></div><div class="tbody"><div class="tlabel">HERBAL<span>TOOTH POWDER</span></div></div></div>',
+  'Skin Care':   '<div class="b-aloe" style="transform:scale(1.3)"><div class="apump"></div><div class="aphead"></div><div class="abody"><div class="alabel">ALOE VERA GEL</div></div></div>',
+  'default':     '<div class="b-syrup" style="transform:scale(1.3)"><div class="scap"></div><div class="sneck"></div><div class="sbody"><div class="slabel">PRODUCT</div></div></div>'
+};
 
 function makeStars(n) {
   var s = '';
@@ -133,6 +150,7 @@ function buildProdsFromAdmin(adminProds) {
         mrp: p.mrp ? 'Rs.' + p.mrp : '',
         off: p.off || '',
         desc: p.desc || p.description || '',
+        about: p.about || '',
         mainImg: safeAssetUrl(p.mainImg || p.main_img || ''),
         icon: p.icon || '🌿',
         benefits: Array.isArray(benRaw) ? benRaw : (benRaw ? String(benRaw).split('\n').filter(Boolean) : []),
@@ -158,7 +176,7 @@ function renderGrid(displayProds) {
       : (BOTTLE_HTML[p.cat] || '<div style="font-size:3rem;text-align:center;padding-top:20px;">' + escapeHtml(p.icon || '🌿') + '</div>');
     var offBadge = p.off ? '<div class="pc-off">' + escapeHtml(p.off) + '</div>' : '';
     var mrpHtml = p.mrp ? '<div class="pc-mrp">' + escapeHtml(p.mrp) + '</div>' : '';
-    return '<div class="pc-wrap" data-cat="' + escapeHtml(catKey) + '" id="pfw' + i + '" onclick="flipCard(' + i + ',event)">'
+    return '<div class="pc-wrap" data-cat="' + escapeHtml(catKey) + '" id="pfw' + i + '" role="button" tabindex="0" aria-label="View details for ' + escapeHtml(p.name) + '" onclick="openPanel(' + i + ', this)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openPanel(' + i + ', this);}">'
       + '<div class="pc-inner">'
       + '<div class="pc-front pc">'
       + '<div class="pc-img' + (imgSrc ? ' has-real-img' : '') + '"><div class="pc-img-bg"></div>' + offBadge
@@ -310,82 +328,105 @@ function loadProductsFromAPI(cb) {
 
 function openPanelByIdx(i) { openPanel(i); }
 
-function flipCard(i, ev) {
-  var now = Date.now();
-  var w = document.getElementById('pfw' + i);
-  if (!w) { openPanel(i); return; }
-  if (_lastClick === i && now - _lastTime < 600) {
-    openPanel(i);
-    _lastClick = -1;
-    return;
-  }
-  if (_lf >= 0 && _lf !== i) {
-    var pw = document.getElementById('pfw' + _lf);
-    if (pw) pw.classList.remove('flipped');
-  }
-  w.classList.toggle('flipped');
-  _lf = i;
-  _lastClick = i;
-  _lastTime = now;
+function clearCardFlippedStates() {
+  document.querySelectorAll('.pc-wrap.flipped').forEach(function (el) {
+    el.classList.remove('flipped');
+  });
 }
 
-function openPanel(i) {
+function flipCard(i) {
+  // Legacy alias: open quick-view side panel immediately on single click/tap
+  // without rotating the card to an empty backface.
+  openPanel(i, document.getElementById('pfw' + i));
+}
+
+function getTabBannerSlot(p, tabId) {
+  if (!p || !Array.isArray(p.banners)) return null;
+  var slotIdx = Object.prototype.hasOwnProperty.call(SP_BANNER_SLOT_BY_TAB, tabId)
+    ? SP_BANNER_SLOT_BY_TAB[tabId]
+    : -1;
+  if (slotIdx < 0) return null;
+  var slot = p.banners[slotIdx];
+  return (slot && typeof slot === 'object') ? slot : null;
+}
+
+function renderSidePanelImage(p, tabId) {
+  var spImgEl = document.getElementById('sp-img');
+  if (!spImgEl || !p) return;
+
+  var slot = getTabBannerSlot(p, tabId);
+  var bannerImg = slot ? safeAssetUrl(slot.img) : '';
+  var mainImg = safeAssetUrl(p.mainImg);
+  var chosenUrl = bannerImg || mainImg;
+  var isBanner = !!bannerImg;
+  var altLabel = p.name + (isBanner ? (' — ' + tabId) : '');
+
+  spImgEl.classList.toggle('is-real', !!chosenUrl && !isBanner);
+  spImgEl.classList.toggle('is-banner', isBanner);
+  spImgEl.style.background = chosenUrl ? '#fff' : '';
+
+  if (chosenUrl) {
+    var mediaHtml = (typeof ImageOpt !== 'undefined' && ImageOpt.pictureHtml)
+      ? ImageOpt.pictureHtml(chosenUrl, { alt: altLabel, decoding: 'async' })
+      : '<img src="' + escapeHtml(chosenUrl) + '" alt="' + escapeHtml(altLabel) + '" decoding="async">';
+    spImgEl.innerHTML = '<div class="sp-prod-img-inner">' + mediaHtml + '</div>';
+  } else {
+    spImgEl.innerHTML = SP_BOTTLE_BY_CAT[p.cat] || SP_BOTTLE_BY_CAT['default'];
+  }
+}
+
+function renderBannerTextNote(slot) {
+  var txt = slot && typeof slot.txt === 'string' ? slot.txt.trim() : '';
+  return txt ? '<p class="sp-banner-note">' + escapeHtml(txt) + '</p>' : '';
+}
+
+function openPanel(i, triggerEl) {
   var p = PRODS[i];
   if (!p) return;
   curProd = i;
+  _panelTriggerEl = (triggerEl && typeof triggerEl.focus === 'function')
+    ? triggerEl
+    : document.getElementById('pfw' + i);
+
+  clearCardFlippedStates();
+
   document.getElementById('sp-cat').textContent = p.cat;
   document.getElementById('sp-name').textContent = p.name;
   document.getElementById('sp-price').textContent = p.price;
   document.getElementById('sp-mrp').textContent = p.mrp;
   document.getElementById('sp-off').textContent = p.off;
 
-  var BOTTLE_BY_CAT = {
-    'Hair Care':   '<div class="b-hairoil" style="transform:scale(1.4)"><div class="bcap"></div><div class="bneck"></div><div class="bbody"><div class="blabel">SAYLO HAIR OIL</div></div></div>',
-    'Joint Care':  '<div class="b-rollon" style="transform:scale(1.4)"><div class="rball"></div><div class="rring"></div><div class="rbody"><div class="rlabel">PAIN ROLL-ON</div></div></div>',
-    'Pain Relief': '<div class="b-rollon" style="transform:scale(1.4)"><div class="rball"></div><div class="rring"></div><div class="rbody"><div class="rlabel">PAIN ROLL-ON</div></div></div>',
-    'Digestion':   '<div class="b-syrup" style="transform:scale(1.3)"><div class="scap"></div><div class="sneck"></div><div class="sbody"><div class="slabel">PACHAN SYRUP</div></div></div>',
-    'Immunity':    '<div class="b-syrup" style="transform:scale(1.3)"><div class="scap"></div><div class="sneck"></div><div class="sbody"><div class="slabel">SYRUP</div></div></div>',
-    'Oral Care':   '<div class="b-tooth" style="transform:scale(1.3)"><div class="tlid"></div><div class="tbody"><div class="tlabel">HERBAL<span>TOOTH POWDER</span></div></div></div>',
-    'Skin Care':   '<div class="b-aloe" style="transform:scale(1.3)"><div class="apump"></div><div class="aphead"></div><div class="abody"><div class="alabel">ALOE VERA GEL</div></div></div>',
-    'default':     '<div class="b-syrup" style="transform:scale(1.3)"><div class="scap"></div><div class="sneck"></div><div class="sbody"><div class="slabel">PRODUCT</div></div></div>'
-  };
-
-  var spRealImg = safeAssetUrl(p.mainImg);
-  var spImgEl = document.getElementById('sp-img');
-  spImgEl.style.background = spRealImg ? '#fff' : '';
-  spImgEl.innerHTML = spRealImg
-    ? '<div style="position:absolute;inset:0;background:#fff;display:flex;align-items:center;justify-content:center;">'
-      + ((typeof ImageOpt !== 'undefined' && ImageOpt.pictureHtml)
-        ? ImageOpt.pictureHtml(spRealImg, { alt: p.name, decoding: 'async', style: 'width:100%;height:100%;object-fit:contain;display:block;padding:12px;box-sizing:border-box;' })
-        : '<img src="' + escapeHtml(spRealImg) + '" alt="' + escapeHtml(p.name) + '" decoding="async" style="width:100%;height:100%;object-fit:contain;display:block;padding:12px;box-sizing:border-box;">')
-      + '</div>'
-    : (BOTTLE_BY_CAT[p.cat] || BOTTLE_BY_CAT['default']);
-
   var prodBanners = Array.isArray(p.banners) ? p.banners : [];
-  var getBannerImg = function (n) {
-    var b = prodBanners[n];
-    var bImg = b ? safeAssetUrl(b.img) : '';
-    if (!bImg) return '';
-    var bMedia = (typeof ImageOpt !== 'undefined' && ImageOpt.pictureHtml)
-      ? ImageOpt.pictureHtml(bImg, { alt: '', loading: 'lazy', decoding: 'async', style: 'width:100%;border-radius:10px;margin-bottom:12px;object-fit:contain;max-height:220px;' })
-      : '<img src="' + escapeHtml(bImg) + '" alt="" loading="lazy" decoding="async" style="width:100%;border-radius:10px;margin-bottom:12px;object-fit:contain;max-height:220px;">';
-    return bMedia
-      + (b.txt ? '<p style="font-size:13px;color:#555;margin-bottom:12px;padding:0 4px;">' + escapeHtml(b.txt) + '</p>' : '');
-  };
+  var slotOverviewNote = (prodBanners[2] && typeof prodBanners[2] === 'object') ? prodBanners[2] : null;
+  var overviewParts = [];
+  var aboutTxt = p.about ? String(p.about).trim() : '';
+  var descTxt = p.desc ? String(p.desc).trim() : '';
+  if (aboutTxt) overviewParts.push('<p class="sp-overview-txt">' + escapeHtml(aboutTxt) + '</p>');
+  if (descTxt && descTxt !== aboutTxt) overviewParts.push('<p class="sp-overview-txt">' + escapeHtml(descTxt) + '</p>');
+  if (slotOverviewNote && !safeAssetUrl(slotOverviewNote.img)) {
+    overviewParts.push(renderBannerTextNote(slotOverviewNote));
+  }
+  if (!overviewParts.filter(Boolean).length) {
+    overviewParts.push('<p class="sp-overview-txt">100% Natural Ayurvedic product from Saylo Herbs India.</p>');
+  }
 
-  document.getElementById('spc-benefits').innerHTML = getBannerImg(3)
+  var overviewEl = document.getElementById('spc-overview');
+  if (overviewEl) overviewEl.innerHTML = overviewParts.join('');
+
+  // Text-only content below tabs (zero duplicate banner images inside tab panes)
+  document.getElementById('spc-benefits').innerHTML = renderBannerTextNote(prodBanners[3])
     + '<ul class="sp-benefit-list">'
     + (p.benefits || []).map(function (b) {
       return '<li><svg viewBox="0 0 20 20"><path d="M10 2C5.6 2 2 5.6 2 10s3.6 8 8 8 8-3.6 8-8-3.6-8-8-8zm-1 11.4L5.3 9.7l1.4-1.4L9 10.6l4.3-4.3 1.4 1.4-4.7 4.7z"/></svg>' + escapeHtml(b) + '</li>';
     }).join('')
     + '</ul>';
 
-  document.getElementById('spc-ingr').innerHTML = getBannerImg(1)
+  document.getElementById('spc-ingr').innerHTML = renderBannerTextNote(prodBanners[1])
     + '<div class="sp-ingr-chips">'
     + (p.ingr || []).map(function (x) { return '<span class="sp-ingr-chip">' + escapeHtml(x) + '</span>'; }).join('')
     + '</div>';
 
-  document.getElementById('spc-howto').innerHTML = getBannerImg(0)
+  document.getElementById('spc-howto').innerHTML = renderBannerTextNote(prodBanners[0])
     + '<ol class="sp-how-steps">'
     + (p.howto || []).map(function (s) { return '<li>' + escapeHtml(s) + '</li>'; }).join('')
     + '</ol>';
@@ -397,26 +438,60 @@ function openPanel(i) {
       + '</div></div><div class="sp-rv-text">"' + escapeHtml(r.t) + '"</div></div>';
   }).join('');
 
-  spTab(document.querySelector('.sp-tab'), 'benefits');
+  var firstTab = document.querySelector('.sp-tab[data-tab="overview"]') || document.querySelector('.sp-tab');
+  spTab(firstTab, 'overview');
+
+  var panel = document.getElementById('sidePanel');
+  if (panel) panel.scrollTop = 0;
   document.getElementById('panelDim').classList.add('on');
-  document.getElementById('sidePanel').classList.add('on');
+  if (panel) panel.classList.add('on');
   document.body.style.overflow = 'hidden';
 }
 
 function closePanel() {
-  document.getElementById('panelDim').classList.remove('on');
-  document.getElementById('sidePanel').classList.remove('on');
+  var dim = document.getElementById('panelDim');
+  var panel = document.getElementById('sidePanel');
+  if (dim) dim.classList.remove('on');
+  if (panel) panel.classList.remove('on');
   document.body.style.overflow = '';
+  clearCardFlippedStates();
+
+  var trigger = _panelTriggerEl;
+  _panelTriggerEl = null;
+  if (trigger && typeof trigger.focus === 'function') {
+    try { trigger.focus({ preventScroll: true }); } catch (e) {}
+  }
 }
 
 function spTab(el, id) {
   spTabOn = id;
-  document.querySelectorAll('.sp-tab').forEach(function (t) { t.classList.remove('on'); });
+  document.querySelectorAll('.sp-tab').forEach(function (t) {
+    t.classList.remove('on');
+    t.setAttribute('aria-selected', 'false');
+  });
   document.querySelectorAll('.sp-content').forEach(function (c) { c.classList.remove('on'); });
-  if (el) el.classList.add('on');
+  if (el) {
+    el.classList.add('on');
+    el.setAttribute('aria-selected', 'true');
+  }
   var pane = document.getElementById('spc-' + id);
   if (pane) pane.classList.add('on');
+  if (PRODS[curProd]) renderSidePanelImage(PRODS[curProd], id);
 }
+
+// Close side panel on Escape key and support keyboard tab switching
+document.addEventListener('keydown', function (ev) {
+  if (ev.key === 'Escape') {
+    var panel = document.getElementById('sidePanel');
+    if (panel && panel.classList.contains('on')) closePanel();
+  } else if ((ev.key === 'Enter' || ev.key === ' ') && ev.target && ev.target.classList && ev.target.classList.contains('sp-tab')) {
+    var tabId = ev.target.getAttribute('data-tab');
+    if (tabId) {
+      ev.preventDefault();
+      spTab(ev.target, tabId);
+    }
+  }
+});
 
 function filterCat(el, cat) {
   document.querySelectorAll('.cn-item').forEach(function (i) { i.classList.remove('on'); });

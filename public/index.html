@@ -290,16 +290,18 @@
   </div>
   <div class="sp-body">
     <div class="sp-prod-img" id="sp-img"></div>
-    <div class="sp-tabs">
-      <div class="sp-tab on" onclick="spTab(this,'benefits')">Benefits</div>
-      <div class="sp-tab" onclick="spTab(this,'ingr')">Ingredients</div>
-      <div class="sp-tab" onclick="spTab(this,'howto')">How To Use</div>
-      <div class="sp-tab" onclick="spTab(this,'reviews')">Reviews</div>
+    <div class="sp-tabs" role="tablist">
+      <div class="sp-tab on" role="tab" data-tab="overview" tabindex="0" onclick="spTab(this,'overview')">Overview</div>
+      <div class="sp-tab" role="tab" data-tab="benefits" tabindex="0" onclick="spTab(this,'benefits')">Benefits</div>
+      <div class="sp-tab" role="tab" data-tab="ingr" tabindex="0" onclick="spTab(this,'ingr')">Ingredients</div>
+      <div class="sp-tab" role="tab" data-tab="howto" tabindex="0" onclick="spTab(this,'howto')">How To Use</div>
+      <div class="sp-tab" role="tab" data-tab="reviews" tabindex="0" onclick="spTab(this,'reviews')">Reviews</div>
     </div>
-    <div class="sp-content on" id="spc-benefits"></div>
-    <div class="sp-content" id="spc-ingr"></div>
-    <div class="sp-content" id="spc-howto"></div>
-    <div class="sp-content" id="spc-reviews"></div>
+    <div class="sp-content on" id="spc-overview" role="tabpanel"></div>
+    <div class="sp-content" id="spc-benefits" role="tabpanel"></div>
+    <div class="sp-content" id="spc-ingr" role="tabpanel"></div>
+    <div class="sp-content" id="spc-howto" role="tabpanel"></div>
+    <div class="sp-content" id="spc-reviews" role="tabpanel"></div>
   </div>
   <button class="sp-share-btn" onclick="shareProduct()" id="spShareBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>Share on WhatsApp</button>
   <div class="sp-cta">

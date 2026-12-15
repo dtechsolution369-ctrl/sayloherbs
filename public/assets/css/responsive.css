@@ -78,3 +78,8 @@
   .tb-chip:nth-child(3) { display: none; }
   .tb-phone { font-size: .62rem; padding: 4px 9px; }
 }
+@media (max-width: 440px) {
+  .sp-body { padding: 14px; }
+  .sp-tabs { justify-content: space-between; }
+  .sp-tab { padding: 8px 5px; font-size: .61rem; }
+}
