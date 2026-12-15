@@ -2,6 +2,12 @@
 
 ## [Unreleased — Branch `modernize/phase4-5`] — 2026-12-15
 
+### Phase 7C Closure — Migrations 003 & 004 Complete — 2026-12-15
+- Independently verified **Migration 003** applied via MySQL Workbench (`saylo_reviews.product_id VARCHAR(50) NULL DEFAULT NULL`; all 4 Migration 002 indexes intact; `11/11` table checksums matched baseline pre-004).
+- Executed **Migration 004** on `sayloherbs_local` (`php tools/migrate_banners.php --target-db=sayloherbs_local --apply`): `14/14` products updated, `46` populated slots (`39` local `/images/` refs + `7` text-only), `0` missing files, `0` legacy `ektaayur.com` refs in `products_data.json`, pre-state snapshot saved to `storage/backups/banners_pre_mig004_sayloherbs_local_2026-12-15_140955.json`; repeat dry-run confirmed `0` pending updates.
+- Updated canonical `database/schema/schema.sql` with applied Migration 002 indexes and Migration 003 `product_id VARCHAR(50)` (explicitly noting Migration 004 is a separate data migration).
+- Updated `tests/image_opt_test.php` to verify all **55** live `image_map` WebP entries (`2` hero + `14` products + `39` consolidated detail banners) return HTTP `200 image/webp`. Re-verified **224/224** automated assertions (`79 + 83 + 31 + 20 + 11`), **38/38** syntax checks, **161/161** original image checksums, and **10/10** unrelated table checksums intact.
+
 ### Phase 7C — Migration 002 Verified, Banner Data-Loss Fix, Migrations 003/004 & UI Polish — 2026-12-15
 - Independently verified **Migration 002** applied locally (4 `BTREE` indexes, 7 column entries, `11/11` table checksums matched baseline, `EXPLAIN` verified); created fresh pre-7C DB (`45,131 B`) & `products_data.json` (`13,394 B`) backups (gitignored).
 - Added `app/Services/ProductBannerService.php` and hardened `AdminController::{saveProduct,deleteProduct,saveProductsFile}` + `public/assets/js/admin/admin-data.js` to permanently prevent silent banner loss (preserves omitted/legacy banners, rejects invalid JSON `400`, blocks silent wipe `409` without `allow_clear_banners: true`, DB transaction + `flock`/temp-file/rename atomic JSON sync with recovery copy).

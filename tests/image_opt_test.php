@@ -98,11 +98,18 @@ $api = is_string($apiRaw) ? json_decode($apiRaw, true) : null;
 check('Live public_data returns ok with image_map', is_array($api) && !empty($api['ok']) && isset($api['data']['image_map']));
 
 $liveMap = $api['data']['image_map'] ?? [];
-check('Live image_map contains 16 entries (2 hero + 14 products)', count($liveMap) === 16, 'got ' . count($liveMap));
+check('Live image_map contains 55 entries (2 hero + 14 products + 39 detail banners)', count($liveMap) === 55, 'got ' . count($liveMap));
 
 $httpBad = 0;
 $webpTotal = 0;
 $pngTotal = 0;
+$hpUrls = [];
+foreach (($api['data']['hero_banners'] ?? []) as $hk => $hv) {
+    if (str_ends_with($hk, 'img') && is_string($hv) && $hv !== '') $hpUrls[$hv] = true;
+}
+foreach (($api['data']['products'] ?? []) as $p) {
+    if (!empty($p['main_img'])) $hpUrls[(string) $p['main_img']] = true;
+}
 foreach ($liveMap as $orig => $entry) {
     $ch = curl_init($base . $entry['webp']);
     curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 5]);
@@ -113,8 +120,10 @@ foreach ($liveMap as $orig => $entry) {
     if ($code !== 200 || !str_contains(strtolower($ct), 'webp')) {
         $httpBad++;
     }
-    $webpTotal += is_string($body) ? strlen($body) : 0;
-    $pngTotal += (int) @filesize($publicDir . $orig);
+    if (isset($hpUrls[$orig])) {
+        $webpTotal += is_string($body) ? strlen($body) : 0;
+        $pngTotal += (int) @filesize($publicDir . $orig);
+    }
 }
 // Plus loader logo
 $logoPath = '/assets/images/optimized/img_1779878019_4503.webp';
@@ -124,7 +133,7 @@ $lBody = curl_exec($ch);
 $lCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
 $lCt = (string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
 curl_close($ch);
-check('All 16 mapped WebP URLs return HTTP 200 image/webp', $httpBad === 0, "bad={$httpBad}");
+check('All 55 mapped WebP URLs return HTTP 200 image/webp', $httpBad === 0, "bad={$httpBad}");
 check('Loader logo WebP returns HTTP 200 image/webp', $lCode === 200 && str_contains(strtolower($lCt), 'webp'));
 $webpTotal += is_string($lBody) ? strlen($lBody) : 0;
 $pngTotal += (int) @filesize($publicDir . '/images/img_1779878019_4503.png');

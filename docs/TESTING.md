@@ -14,7 +14,7 @@
    ```powershell
    php tests\image_opt_test.php
    ```
-   Verifies all 56 manifest items + SHA-256 checksums, `ImageOptimizationService` kill-switch (`IMAGE_OPT_ENABLED=false`), `public/index.php` loader-logo kill-switch (0 `.webp` refs when false), static `public/index.html` fallback containing no hardcoded `.webp`, missing-manifest fail-open, traversal filtering, unmapped upload passthrough, live HTTP `200 image/webp` delivery for all 16 dynamic + 1 static loader logo + 2 `_800.webp` hero variants, and `<picture>`/`defer` script order.
+   Verifies all 56 manifest items + SHA-256 checksums, `ImageOptimizationService` kill-switch (`IMAGE_OPT_ENABLED=false`), `public/index.php` loader-logo kill-switch (0 `.webp` refs when false), static `public/index.html` fallback containing no hardcoded `.webp`, missing-manifest fail-open, traversal filtering, unmapped upload passthrough, live HTTP `200 image/webp` delivery for all **55** dynamic `image_map` entries (2 hero + 14 products + 39 consolidated detail banners) + 1 static loader logo + 2 `_800.webp` hero variants, and `<picture>`/`defer` script order.
 4. **Phase 7C Banner Preservation, Migration 004 & Migration 003 Suite (`31/31 passed` on `sayloherbs_test`):**
    ```powershell
    $env:SAYLO_ENV_FILE = "$PWD\.env.test"

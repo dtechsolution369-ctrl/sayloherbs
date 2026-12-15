@@ -18,10 +18,10 @@
 ## Database Migration Order (Existing Production / Staging Installs)
 
 1. Take & verify full DB SQL backup **and** separate `storage/data/products_data.json` backup outside `public_html`.
-2. Run [database/migrations/002_four_approved_indexes.sql](../database/migrations/002_four_approved_indexes.sql) (4 additive `BTREE` indexes; verify via `SHOW INDEX`).
+2. Run [database/migrations/002_four_approved_indexes.sql](../database/migrations/002_four_approved_indexes.sql) (4 additive `BTREE` indexes; verify via `SHOW INDEX`). *(Fresh installs using updated `database/schema/schema.sql` already include Migrations 002 & 003.)*
 3. Deploy application code (`ProductBannerService` protects banners even before Migration 004; `AdminController::resolveReviewProductId()` is safe before & after Migration 003).
-4. Run `php tools/migrate_banners.php --target-db=<db> --dry-run`; review output; then run with `--apply`.
-5. Run [database/migrations/003_reviews_product_id_proposal.sql](../database/migrations/003_reviews_product_id_proposal.sql) (verify all 3 rollback guard queries if ever reverting).
+4. *(Existing installs only — separate data migration)* Run `php tools/migrate_banners.php --target-db=<db> --dry-run`; review output; then run with `--apply`.
+5. Run [database/migrations/003_reviews_product_id_proposal.sql](../database/migrations/003_reviews_product_id_proposal.sql) on existing installs (verify all 3 rollback guard queries if ever reverting).
 6. Ensure Apache `DirectoryIndex index.php index.html` is active so `/` honors `IMAGE_OPT_ENABLED`.
 
 ## Optimized Image Asset Packaging (Release Build)
