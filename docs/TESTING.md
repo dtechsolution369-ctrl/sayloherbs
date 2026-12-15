@@ -28,7 +28,8 @@
    $env:SAYLO_TEST_LEGACY_PASS = '<temporary-test-password>'
    php tests\authenticated_e2e_test.php
    ```
-   **Status:** Implemented and fail-closed guard verified (`exit 2` without env). Execution blocked until `sayloherbs_test` and `saylo_test` are provisioned by a privileged MySQL user (`saylo_dev` is restricted to `sayloherbs_local` only).
+   **Latest result:** **83/83 passed, 0 failed** (verified against isolated `sayloherbs_test` on `127.0.0.1:8001` with `SAYLO_REQUIRED_DB=sayloherbs_test` and isolated `storage/test_runtime/` paths).
+   Also verified authenticated admin browser QA across login, session persistence on reload, product create/edit/MRP/delegated button, order search, customers, enquiries, reviews, testimonials, social links persistence, hero banner persistence, backup creation (`201`), sidebar logout, topbar logout, and browser Back button after logout (`0` console errors, `0` failed requests).
 
 > **Apache Note:** Built-in PHP server ignores `.htaccess`; `public/images/.htaccess` execution blocks must be verified on Apache/Hostinger staging.
 > Never test real WhatsApp messages, emails, orders, or enquiries against production services.

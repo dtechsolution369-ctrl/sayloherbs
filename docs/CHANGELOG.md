@@ -2,6 +2,12 @@
 
 ## [Unreleased — Branch `modernize/phase4-5`] — 2026-12-15
 
+### Authenticated E2E QA & Backup UI Polish — 2026-12-15
+- Verified `sayloherbs_test` schema (`9/9` tables match `schema.sql`, all `InnoDB`) and executed full `tests/authenticated_e2e_test.php` (**83/83 passing**) plus authenticated admin browser QA on isolated port `8001`.
+- Fixed `#backupPageLastInfo` display on `#pg-backup` (previously `updateLastBackupInfo()` only updated `#lastBackupInfo` inside `#pg-settings`) and added created filename to toast notification.
+- Replaced `BackupService` metadata key arrays (`excluded_settings`/`preserved_settings`) with boolean flags (`sensitive_settings_excluded`/`sensitive_settings_preserved`) so setting key names are not echoed in API responses.
+- Re-verified `tests/run_tests.php` (**79/79 passing**), `20/20` PHP lint, `10/10` JS syntax, and untouched `sayloherbs_local` row counts.
+
 ### Second-Pass Security & Integrity Fixes — 2026-12-15
 - `BackupService`: excluded `admin_password` and `backup_email` from backup exports, stripped them from restore payloads, preserved them across `DELETE FROM saylo_settings`, and rejected empty `tables` payloads.
 - `config/app.php`, `config/database.php`, `Auth.php`: added isolated env overrides (`SAYLO_ENV_FILE`, `SAYLO_UPLOADS_DIR`, `SAYLO_BACKUPS_DIR`, `SAYLO_LOGS_DIR`, `SAYLO_PRODUCTS_JSON`, `SAYLO_SESSION_PATH`), skipped loading `saylo_config.php` when `DB_NAME` is explicitly set in env, and added fail-closed `SAYLO_REQUIRED_DB` check.

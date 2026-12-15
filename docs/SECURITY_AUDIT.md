@@ -39,4 +39,4 @@
 5. **Production HTTPS:** Verify `HTTPS` / `X-Forwarded-Proto: https` so session cookies carry the `Secure` attribute.
 6. **PHP `gd` extension:** Not currently enabled locally (not required for `getimagesize()`, but required if future image resizing/WebP conversion is added).
 7. **Review `public/images/` assets:** Audit untracked images and remove stale duplicates/test uploads (`test_1779787335.jpg`).
-8. **Authenticated E2E test execution:** Blocked locally until `sayloherbs_test` and restricted `saylo_test` user are created using [database/schema/setup_test_db.sql](../database/schema/setup_test_db.sql).
+8. **Authenticated E2E verification:** **Completed (`83/83 passed`)** on isolated `sayloherbs_test` (port `8001`). Also removed internal key name echoes (`excluded_settings` / `preserved_settings`) from `BackupService` JSON responses so backup API bodies never mention `admin_password` or `backup_email`.

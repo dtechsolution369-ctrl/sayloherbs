@@ -47,7 +47,7 @@ class BackupService
     }
 
     /**
-     * @return array{filename: string, data: array<string, mixed>, email_sent: bool, email_note: string, excluded_settings: string[]}
+     * @return array{filename: string, data: array<string, mixed>, email_sent: bool, email_note: string, sensitive_settings_excluded: bool}
      */
     public function createBackup(): array
     {
@@ -97,7 +97,7 @@ class BackupService
             'data' => $backup,
             'email_sent' => false,
             'email_note' => $emailNote,
-            'excluded_settings' => self::EXCLUDED_SETTING_KEYS,
+            'sensitive_settings_excluded' => true,
         ];
     }
 
@@ -182,7 +182,7 @@ class BackupService
             foreach ($validated as $tbl => $rows) {
                 $counts[$tbl] = count($rows);
             }
-            return ['restored' => $counts, 'dry_run' => true, 'preserved_settings' => self::EXCLUDED_SETTING_KEYS];
+            return ['restored' => $counts, 'dry_run' => true, 'sensitive_settings_preserved' => true];
         }
 
         // Phase 2: Atomic transactional restore preserving primary keys (InnoDB tables)
@@ -214,7 +214,7 @@ class BackupService
             }
             $this->db->commit();
             Logger::info('Backup restored successfully', ['tables' => $restored]);
-            return ['restored' => $restored, 'dry_run' => false, 'preserved_settings' => self::EXCLUDED_SETTING_KEYS];
+            return ['restored' => $restored, 'dry_run' => false, 'sensitive_settings_preserved' => true];
         } catch (Throwable $e) {
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();

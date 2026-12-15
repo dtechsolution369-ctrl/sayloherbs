@@ -12,31 +12,32 @@ Active local branch: **`modernize/phase4-5`** (branched cleanly from `main` at `
 | `ccc9a99` | Modularized storefront CSS/JS (`index.html`: 2,574 → 623 lines; 6–7 duplicate `public_data` calls → **1**) | Verified |
 | `6a9513d` | Modularized backend (`app/`), session+CSRF auth, rate limiting, upload/backup hardening, protected legacy PHP endpoints, `tests/run_tests.php` (**77/77 passing**) | Verified |
 | `57c8bd4` | Admin panel modularization & credential removal (`saylo_admin.html`: 1,923 → 783 lines), un-ignored sanitized `public/saylo_admin.html`, sanitized schema/migrations, docs suite | Verified (unauth & login-rejection UI) |
-| *(this commit)* | Second-pass security fixes (backup credential exclusion/preservation, fail-closed `SAYLO_REQUIRED_DB`, skip `saylo_config.php` when `.env` sets `DB_NAME`, duplicate settings sync, `renderOrders` session handling, delegated product button handlers, `pm-mrp` field, bfcache back-button guard, `saveProductsFile` sanitization, MIME equality check), DB/workflow audits, `tests/authenticated_e2e_test.php`, `database/schema/setup_test_db.sql` | **79/79** unauth/unit passed; E2E suite blocked on `sayloherbs_test` DB provisioning |
+| `f3894b0` | Second-pass security fixes (backup credential exclusion/preservation, fail-closed `SAYLO_REQUIRED_DB`, skip `saylo_config.php` when `.env` sets `DB_NAME`, duplicate settings sync, `renderOrders` session handling, delegated product button handlers, `pm-mrp` field, bfcache back-button guard, `saveProductsFile` sanitization, MIME equality check), DB/workflow audits, `tests/authenticated_e2e_test.php`, `database/schema/setup_test_db.sql` | **79/79** unauth/unit passed |
+| *(this commit)* | Executed full authenticated E2E suite on isolated `sayloherbs_test` (port `8001`): **83/83 passed**; authenticated browser QA passed login/refresh/CRUD/search/settings/hero/backup/logout-both/back-button; fixed `#backupPageLastInfo` display on `#pg-backup` and removed internal key names from backup API metadata | **83/83** E2E + **79/79** regression passed |
 
 ## What Is Verified
 
-- PHP 8.3.37 CLI + built-in server on `127.0.0.1:8000` with `-t public`.
+- PHP 8.3.37 CLI + built-in server (`127.0.0.1:8000` dev read-only; `127.0.0.1:8001` isolated test server stopped after QA).
 - All **20/20** PHP files pass `php -l`; all **10/10** JS files pass `node --check`.
-- Unauthenticated/security/unit suite `php tests/run_tests.php`: **79/79 passed, 0 failed**.
-- `tests/authenticated_e2e_test.php` fail-closed guard verified (exits `2` when `SAYLO_ENV_FILE` is missing).
-- All 11 tables in `sayloherbs_local` verified **InnoDB** (atomic `DELETE`+`INSERT` rollback guaranteed in InnoDB).
-- `saylo_dev` grants verified restricted to `SELECT, INSERT, UPDATE, DELETE` on `sayloherbs_local.*` only (cannot create `sayloherbs_test`).
-- Storefront verified: `1` `public_data` call, `14/14` product cards/images, `0` console errors.
-- Admin login verified: zero hardcoded credentials/hints, no auto-login, hidden shell, wrong password returns 401 cleanly.
+- Isolated `sayloherbs_test` verified: `9/9` tables match `database/schema/schema.sql` (`0` mismatches, all `InnoDB`, `legacy_saylo_config_loaded: NO`, `SAYLO_REQUIRED_DB` mismatch guard verified, `saylo_test` restricted to `sayloherbs_test.*`).
+- Authenticated E2E suite (`tests/authenticated_e2e_test.php`): **83/83 passed, 0 failed** (legacy plaintext→`password_hash()` migration, session ID regeneration, `HttpOnly`/`SameSite=Lax`/`Path=/` cookie, idle timeout, CSRF 403 rejection & valid acceptance, rate limiting 429, full admin CRUD, isolated upload security, backup secret omission across API response/data/disk file, 100% checksum restore, induced mid-restore InnoDB rollback, empty table restore, password change, logout CSRF + invalidation, standalone manager auth/CSRF/XSS, log redaction).
+- Unauthenticated/security/unit suite (`tests/run_tests.php`): **79/79 passed, 0 failed**.
+- Authenticated Admin Browser QA (`http://127.0.0.1:8001/saylo_admin.html`): **PASS** across login, refresh persistence, product create/edit/MRP/delegated Edit button, order search, customers, enquiries, reviews, testimonials, social links persistence, hero banner persistence, backup API (`201`), sidebar logout, topbar logout, browser Back button after logout, `0` console errors, `0` failed requests.
+- `sayloherbs_local` row counts (`categories=5`, `orders=0`, `products=14`, `saylo_enquiries=0`, `saylo_orders=0`, `saylo_products=14`, `saylo_products_backup_20261205=14`, `saylo_reviews=0`, `saylo_settings=13`, `saylo_settings_backup_20261205=13`, `saylo_testimonials=1`), `public/images/` (`161`), and `storage/backups/` (`1`) verified 100% unchanged.
+- Zero `localStorage`/`sessionStorage` password or CSRF token calls in `public/assets/js/admin/*.js`.
 
-## Blocked / Awaiting Action
+## Unverified / Remaining Items
 
-- **Isolated `sayloherbs_test` E2E run:** `saylo_dev` lacks `CREATE DATABASE` / `CREATE USER` privileges and no root credential is available in this environment. Run [database/schema/setup_test_db.sql](../database/schema/setup_test_db.sql) in MySQL Workbench (or `mysql -u root -p`), load [database/schema/schema.sql](../database/schema/schema.sql), and supply/configure `.env.test` to run `tests/authenticated_e2e_test.php` + authenticated browser QA on port `8001`.
-- **Apache `.htaccess` execution block test:** Unverified under PHP built-in server; verify on Apache/Hostinger staging.
+- **Apache `.htaccess` execution block test:** Unverified under PHP built-in server; verify directly on Apache/Hostinger staging.
+- **`#backupPageLastInfo` visual re-check:** Verified in DOM/JS; confirm visually on next staging run.
+- **Testimonial thumbnail paint timing:** `mqdefault.jpg` loaded HTTP `200`, though one screenshot captured right after save showed the dark green background before decode; re-check visually during staging QA.
 
 ## Known Issues / Pending Decisions
 
-1. **Product pricing:** Some products in `saylo_products` currently store identical `price` and `mrp` values (e.g., `30.00 / 30.00`). Business data decision needed.
+1. **Product pricing:** All 14 active products in `saylo_products` currently store identical `price` and `mrp` values. Business data decision needed.
 2. **Hero Slide 3 & Website Logo:** `hero_banners.h3img` and `logo_url` are empty in `saylo_settings`. Upload via admin panel once confirmed by company.
-3. **Admin password storage:** Legacy plaintext `saylo_settings.admin_password` will auto-upgrade in-place to `password_hash()` on first successful admin login (`SettingsService::verifyAdminPassword()`). Plan credential rotation with company approval before production deployment.
+3. **Admin password storage:** Legacy plaintext `saylo_settings.admin_password` will auto-upgrade in-place to `password_hash()` on first successful real admin login (`SettingsService::verifyAdminPassword()`, verified in `sayloherbs_test`). Plan credential rotation with company approval before production deployment.
 4. **Redundant DB tables:** `products` vs `saylo_products` and `orders` vs `saylo_orders` remain intact pending company review. No destructive changes performed.
 5. **Untracked image assets & duplicate images:** `public/images/` holds 160 files (many 1.5–2.3 MB PNGs, plus duplicates). Review and optimize (WebP/compression) in a future approved batch.
-6. **Storefront order/enquiry persistence:** `sendOrder()` and `sendBF()` currently store in `localStorage` and open WhatsApp (`wa.me`). Backend `save_order` / `save_enquiry` endpoints are fixed for the real DB schema and ready to wire when approved.
+6. **Storefront order/enquiry persistence:** `sendOrder()` and `sendBF()` currently store in `localStorage` and open WhatsApp (`wa.me`). Backend `save_order` / `save_enquiry` endpoints are verified end-to-end against `sayloherbs_test` and ready to wire when approved.
 7. **Empty unused root directory:** `backups/` (0 items) can be removed once approved; `public/admin/`, `public/api/`, `public/assets/images/` are also empty placeholders.
-8. **Authenticated end-to-end admin QA:** Perform full admin login, CRUD, upload, and backup/restore tests against a **disposable test DB** (and with the real local admin password entered directly by the owner).

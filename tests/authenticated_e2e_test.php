@@ -327,6 +327,22 @@ foreach (['check_banners.php', 'banner_manager.php', 'settings_manager.php', 'vi
 }
 $vidBadCsrf = $client->request('POST', "{$baseUrl}/video_manager.php", ['yt_url' => 'https://youtu.be/UKnUNUyoPxA', '_csrf' => 'bad']);
 check('video_manager.php rejects bad CSRF token', str_contains($vidBadCsrf['body'], 'Invalid security token'));
+$vidPage = $client->request('GET', "{$baseUrl}/video_manager.php");
+if (preg_match('/name="_csrf"\s+value="([a-f0-9]+)"/', $vidPage['body'], $cm)) {
+    $xssTitle = '<script>alert(1)</script>TestVid';
+    $addVid = $client->request('POST', "{$baseUrl}/video_manager.php", ['yt_url' => 'https://youtu.be/UKnUNUyoPxA', 'name' => $xssTitle, 'desc' => 'Safe desc', '_csrf' => $cm[1]]);
+    $vidAfter = $client->request('GET', "{$baseUrl}/video_manager.php");
+    check('video_manager.php accepts valid CSRF & escapes XSS title', $addVid['status'] === 302 && !str_contains($vidAfter['body'], '<script>alert(1)</script>') && str_contains($vidAfter['body'], '&lt;script&gt;alert(1)&lt;/script&gt;'));
+} else {
+    check('video_manager.php renders CSRF hidden field', false);
+}
+$setPage = $client->request('GET', "{$baseUrl}/settings_manager.php");
+if (preg_match('/name="_csrf"\s+value="([a-f0-9]+)"/', $setPage['body'], $sm)) {
+    $badWaSet = $client->request('POST', "{$baseUrl}/settings_manager.php", ['wa_number' => '123', '_csrf' => $sm[1]]);
+    check('settings_manager.php rejects short WA number', str_contains($badWaSet['body'], 'at least 10 digits'));
+} else {
+    check('settings_manager.php renders CSRF hidden field', false);
+}
 
 echo "\n=== 5. UPLOAD SECURITY (ISOLATED TEST UPLOADS DIR) ===\n";
 $tmpDir = sys_get_temp_dir() . '/saylo_up_test_' . bin2hex(random_bytes(4));
@@ -350,9 +366,21 @@ check('Unauthenticated upload rejected (401)', $unauthUp['status'] === 401);
 $noCsrfUp = $client->request('POST', "{$baseUrl}/saylo_api.php?action=upload_image", ['image' => new CURLFile($validPng, 'image/png', 'valid.png')], [], false);
 check('Upload without CSRF rejected (403)', $noCsrfUp['status'] === 403);
 
+$badTxt = $tmpDir . '/notes.txt';
+file_put_contents($badTxt, 'plain text');
+$validGif = $tmpDir . '/valid.gif';
+file_put_contents($validGif, base64_decode('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'));
+
 $okUp = $client->request('POST', "{$baseUrl}/saylo_api.php?action=upload_image", ['image' => new CURLFile($validPng, 'image/png', '../../evil.png')], [], true);
 $upFile = (string) ($okUp['json']['data']['filename'] ?? '');
 check('Valid PNG accepted with sanitized random filename', $okUp['status'] === 201 && preg_match('/^img_\d+_[a-f0-9]{16}\.png$/', $upFile) === 1);
+check('Uploaded PNG stored in isolated test dir, not public/images', is_file(rtrim((string) $config['uploads_dir'], '/\\') . DIRECTORY_SEPARATOR . $upFile) && !is_file(dirname(__DIR__) . '/public/images/' . $upFile));
+
+$okGif = $client->request('POST', "{$baseUrl}/saylo_api.php?action=upload_image", ['image' => new CURLFile($validGif, 'image/gif', 'tiny.gif')], [], true);
+check('Valid GIF accepted', $okGif['status'] === 201);
+
+$badTxtRes = $client->request('POST', "{$baseUrl}/saylo_api.php?action=upload_image", ['image' => new CURLFile($badTxt, 'text/plain', 'notes.txt')], [], true);
+check('Invalid .txt extension/MIME rejected (400)', $badTxtRes['status'] === 400);
 
 $badPhp = $client->request('POST', "{$baseUrl}/saylo_api.php?action=upload_image", ['image' => new CURLFile($fakePhp, 'image/jpeg', 'shell.php.jpg')], [], true);
 check('Fake PHP double-extension upload rejected (400)', $badPhp['status'] === 400);
@@ -371,8 +399,11 @@ $snapBefore = dbSnapshot($db);
 $bkCreate = $client->json('POST', "{$baseUrl}/saylo_api.php?action=backup_create", []);
 $bkFile = (string) ($bkCreate['json']['data']['filename'] ?? '');
 $bkData = $bkCreate['json']['data']['data'] ?? null;
+$bkDataJson = (string) json_encode($bkData, JSON_UNESCAPED_UNICODE);
+$bkDiskPath = rtrim((string) $config['backups_dir'], '/\\') . DIRECTORY_SEPARATOR . $bkFile;
+$bkDiskRaw = is_file($bkDiskPath) ? (string) file_get_contents($bkDiskPath) : '';
 check('Backup created (201) with email_sent=false', $bkCreate['status'] === 201 && ($bkCreate['json']['data']['email_sent'] ?? true) === false);
-check('Backup omits admin_password & backup_email', !str_contains($bkCreate['body'], 'admin_password') && !str_contains($bkCreate['body'], 'backup_email') && !str_contains($bkCreate['body'], $legacyPass));
+check('Backup response, data & disk file omit admin_password & backup_email', $bkDiskRaw !== '' && !str_contains($bkCreate['body'], 'admin_password') && !str_contains($bkCreate['body'], 'backup_email') && !str_contains($bkDataJson, 'admin_password') && !str_contains($bkDataJson, 'backup_email') && !str_contains($bkDiskRaw, 'admin_password') && !str_contains($bkDiskRaw, 'backup_email') && !str_contains($bkDiskRaw, $legacyPass) && !str_contains($bkDiskRaw, 'test-backup@example.invalid'));
 
 $bkList = $client->json('GET', "{$baseUrl}/saylo_api.php?action=backup_list", null, false);
 check('Backup list shows created backup', $bkList['status'] === 200 && count($bkList['json']['data'] ?? []) >= 1);
@@ -408,6 +439,13 @@ check('Transaction rolled back cleanly; checksums unchanged', $snapBefore === $s
 // Reject empty tables payload
 check('Empty tables backup rejected (400)', $client->json('POST', "{$baseUrl}/saylo_api.php?action=backup_restore", ['data' => ['tables' => []]])['status'] === 400);
 
+// Test backup retention & empty table preservation check
+$db->exec("DELETE FROM saylo_orders");
+$emptyOrdSnap = dbSnapshot($db);
+$bkEmptyOrd = $client->json('POST', "{$baseUrl}/saylo_api.php?action=backup_create", []);
+$restoreEmpty = $client->json('POST', "{$baseUrl}/saylo_api.php?action=backup_restore", ['data' => $bkEmptyOrd['json']['data']['data'], 'dry_run' => false]);
+check('Restore handles empty tables cleanly', $restoreEmpty['status'] === 200 && dbSnapshot($db) === $emptyOrdSnap);
+
 echo "\n=== 7. PASSWORD CHANGE, DELETE & LOGOUT ===\n";
 $newTempPass = 'TempTest#' . bin2hex(random_bytes(4));
 $pwChg = $client->json('POST', "{$baseUrl}/saylo_api.php?action=save_settings", ['new_password' => $newTempPass]);
@@ -433,6 +471,26 @@ $reloginClient = new HttpSession();
 check('Old password rejected after change (401)', $reloginClient->json('POST', "{$baseUrl}/saylo_api.php?action=admin_login", ['password' => $legacyPass], false)['status'] === 401);
 $newLogin = $reloginClient->json('POST', "{$baseUrl}/saylo_api.php?action=admin_login", ['password' => $newTempPass], false);
 check('New password accepted via password_verify (200)', $newLogin['status'] === 200 && ($newLogin['json']['data']['logged_in'] ?? false) === true);
+
+// Test Auth session idle timeout directly in isolated session dir
+$timeoutDir = sys_get_temp_dir() . '/saylo_timeout_test_' . bin2hex(random_bytes(4));
+mkdir($timeoutDir, 0700, true);
+$timeoutCode = <<<'PHP'
+<?php
+$cfg = require 'config/app.php';
+$cfg['session_save_path'] = $argv[1];
+$cfg['session_idle_timeout'] = 1;
+$auth = new App\Middleware\Auth($cfg);
+$auth->login();
+$_SESSION['saylo_last_activity'] = time() - 5;
+echo ($auth->isAuthenticated() === false) ? 'EXPIRED_OK' : 'STILL_ACTIVE_BAD';
+PHP;
+$timeoutScript = $timeoutDir . '/check_timeout.php';
+file_put_contents($timeoutScript, $timeoutCode);
+$timeoutOut = trim((string) shell_exec('php ' . escapeshellarg($timeoutScript) . ' ' . escapeshellarg($timeoutDir)));
+check('Session idle timeout invalidates expired session', $timeoutOut === 'EXPIRED_OK', "got {$timeoutOut}");
+array_map('unlink', glob($timeoutDir . '/*') ?: []);
+@rmdir($timeoutDir);
 
 echo "\n=== 8. RATE LIMITING & SESSION LOG SECRET CHECK ===\n";
 $rlClient = new HttpSession();

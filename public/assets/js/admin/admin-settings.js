@@ -425,7 +425,7 @@ function downloadBackup() {
     a.click();
     URL.revokeObjectURL(url);
     updateLastBackupInfo();
-    toast('✅ Server backup created & downloaded!');
+    toast('✅ Backup created: ' + (res.data.filename || 'saylo_backup.json'));
   });
 }
 
@@ -468,11 +468,12 @@ function restoreBackup(input) {
 function restoreData(input) { restoreBackup(input); }
 
 function updateLastBackupInfo() {
-  var el = document.getElementById('lastBackupInfo');
-  if (!el) return;
+  var targets = [document.getElementById('lastBackupInfo'), document.getElementById('backupPageLastInfo')].filter(Boolean);
+  if (!targets.length) return;
   adminApi('backup_list', null, 'GET').then(function (res) {
     var list = (res.ok && Array.isArray(res.data)) ? res.data : [];
-    el.textContent = list.length ? ('🕐 Last server backup: ' + list[0].time + ' (' + list[0].name + ')') : 'No server backups yet';
+    var text = list.length ? ('🕐 Last server backup: ' + list[0].time + ' (' + list[0].name + ')') : 'No server backups yet';
+    targets.forEach(function (el) { el.textContent = text; });
   });
 }
 
