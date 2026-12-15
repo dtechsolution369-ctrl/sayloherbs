@@ -1,0 +1,55 @@
+/* ============================================================
+ * Saylo Herbs India — Storefront Responsive Rules (responsive.css)
+ * Loaded after main.css and components.css to preserve cascade
+ * ============================================================ */
+
+/* Mobile hero banner height */
+@media (max-width: 600px) {
+  .hero.img-active,
+  .hero {
+    min-height: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  .h-slide.has-img {
+    min-height: 0 !important;
+    height: calc(100vw * 0.4167) !important;
+    overflow: hidden !important;
+  }
+  .h-track {
+    height: auto !important;
+    overflow: visible !important;
+  }
+}
+
+/* Tablet & desktop layout */
+@media (min-width: 768px) {
+  nav.desk { display: flex; }
+  .hdr-wa { display: flex; }
+  .ham { display: none; }
+  .h-title { font-size: 2.8rem; }
+  .prods-grid { grid-template-columns: repeat(4, 1fr); }
+  .why-grid { grid-template-columns: repeat(3, 1fr); }
+  .biz-grid { flex-direction: row; }
+  .bc { flex: 1; }
+  .ft-cols { grid-template-columns: repeat(4, 1fr); }
+  .ingr-layout { grid-template-columns: 1fr 2fr; align-items: center; }
+  .about-grid { grid-template-columns: 1fr 1fr; align-items: center; }
+  .rev-layout { grid-template-columns: 1fr 1fr; }
+  .tc { width: calc(25% - 9px); max-width: none; }
+  section { padding: 52px 32px; }
+  .offer-sec { padding: 0 32px 36px; }
+}
+
+/* Hide mobile sticky bar & reposition back-to-top on desktop */
+@media (min-width: 769px) {
+  .sticky-bar { display: none !important; }
+  #bttBtn { bottom: 24px; left: auto; right: 24px; }
+}
+
+/* Mobile product card layout overrides */
+@media (max-width: 767px) {
+  .prods-grid { gap: 12px; }
+  .pc-wrap { height: 360px; }
+  .pc-img { height: 180px; }
+}
