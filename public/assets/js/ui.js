@@ -79,7 +79,9 @@ function applySiteSettings(d) {
     }
     var hdOrb = document.querySelector('.logo-orb');
     if (hdOrb) {
-      hdOrb.innerHTML = '<img src="' + escapeHtml(logoUrl) + '" alt="Saylo Herbs India" style="width:100%;height:100%;object-fit:contain;border-radius:50%;">';
+      hdOrb.innerHTML = (typeof ImageOpt !== 'undefined' && ImageOpt.pictureHtml)
+        ? ImageOpt.pictureHtml(logoUrl, { alt: 'Saylo Herbs India', decoding: 'async', style: 'width:100%;height:100%;object-fit:contain;border-radius:50%;' })
+        : '<img src="' + escapeHtml(logoUrl) + '" alt="Saylo Herbs India" style="width:100%;height:100%;object-fit:contain;border-radius:50%;">';
     }
   }
 }

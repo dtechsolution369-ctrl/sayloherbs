@@ -13,6 +13,18 @@
    - `ALLOWED_ORIGINS=https://sayloherbs.com,https://www.sayloherbs.com`
    - Fill `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS`, and `ADMIN_PASSWORD_HASH` (generated via `password_hash()`).
    - Keep `MAIL_ENABLED=false` until SMTP/email policy is explicitly approved.
+   - Set `IMAGE_OPT_ENABLED=true` (or `false` as instant rollback kill-switch to serve original PNG/JPEG files).
+
+## Optimized Image Asset Packaging (Release Build)
+
+Because `public/assets/images/optimized/` is gitignored, deployments **must** generate and package the optimized WebP files + manifest during release preparation (never omit silently):
+
+1. `pip install -r tools/requirements-images.txt`
+2. `php tools/export_image_refs.php --map-legacy-host --out=storage/data/image_refs.json`
+3. `python tools/optimize_images.py --refs storage/data/image_refs.json`
+4. `python tools/optimize_images.py --validate-only` (must exit `0` with `errors: []`)
+5. Bundle `public/assets/images/optimized/` and `storage/data/image_optimization_manifest.json` inside the release archive (never overwrite original `public/images/`).
+6. Note: `ImageOptimizationService` checks `is_file()` for every mapped asset and fails open to original PNG/JPEG if any file is absent.
 
 ## Document Root Layout
 

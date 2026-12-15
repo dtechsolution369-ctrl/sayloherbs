@@ -5,6 +5,7 @@ namespace App\Controllers;
 
 use App\Helpers\Logger;
 use App\Helpers\Response;
+use App\Services\ImageOptimizationService;
 use App\Services\SettingsService;
 use PDO;
 
@@ -98,6 +99,35 @@ class PublicController
              LIMIT 10"
         )->fetchAll(PDO::FETCH_ASSOC);
 
+        $usedImages = [];
+        if ($logo !== '') {
+            $usedImages[] = $logo;
+        }
+        foreach (['h1img', 'h2img', 'h3img'] as $hk) {
+            if (!empty($hero[$hk])) {
+                $usedImages[] = (string) $hero[$hk];
+            }
+        }
+        foreach ($prods as $p) {
+            if (!empty($p['main_img'])) {
+                $usedImages[] = (string) $p['main_img'];
+            }
+            if (is_array($p['banners'])) {
+                foreach ($p['banners'] as $b) {
+                    if (is_array($b) && !empty($b['img'])) {
+                        $usedImages[] = (string) $b['img'];
+                    }
+                }
+            }
+        }
+
+        $imgOpt = new ImageOptimizationService(
+            (bool) ($this->config['image_opt_enabled'] ?? false),
+            (string) ($this->config['image_manifest'] ?? ''),
+            (string) ($this->config['public_dir'] ?? '')
+        );
+        $imageMap = $imgOpt->getVerifiedMap($usedImages);
+
         Response::ok([
             'announcement' => $ann,
             'wa' => $wa,
@@ -110,6 +140,7 @@ class PublicController
             'products' => $prods,
             'reviews' => $reviews,
             'testimonials' => $testis,
+            'image_map' => $imageMap,
         ]);
     }
 

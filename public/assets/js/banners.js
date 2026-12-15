@@ -67,18 +67,28 @@ function applyHeroBanners(hb) {
       if (customTrack) {
         var s = document.createElement('div');
         s.style.cssText = 'min-width:100%;line-height:0;flex-shrink:0;';
-        var img = document.createElement('img');
-        img.src = url;
-        img.alt = 'Banner ' + (i + 1);
-        img.decoding = 'async';
-        if (i === 0) {
-          img.loading = 'eager';
-          img.fetchPriority = 'high';
+        var imgOpts = {
+          alt: 'Banner ' + (i + 1),
+          decoding: 'async',
+          loading: i === 0 ? 'eager' : 'lazy',
+          fetchPriority: i === 0 ? 'high' : '',
+          style: 'width:100%;height:auto;display:block;'
+        };
+        var mediaEl = (typeof ImageOpt !== 'undefined' && ImageOpt.createPictureElement)
+          ? ImageOpt.createPictureElement(url, imgOpts)
+          : null;
+        if (mediaEl) {
+          s.appendChild(mediaEl);
         } else {
-          img.loading = 'lazy';
+          var img = document.createElement('img');
+          img.src = url;
+          img.alt = imgOpts.alt;
+          img.decoding = 'async';
+          img.loading = imgOpts.loading;
+          if (imgOpts.fetchPriority) img.fetchPriority = imgOpts.fetchPriority;
+          img.style.cssText = imgOpts.style;
+          s.appendChild(img);
         }
-        img.style.cssText = 'width:100%;height:auto;display:block;';
-        s.appendChild(img);
         customTrack.appendChild(s);
       }
       if (customDots && imgs.length > 1) {

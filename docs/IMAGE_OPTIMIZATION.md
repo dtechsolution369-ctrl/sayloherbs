@@ -1,9 +1,36 @@
 # Image & Asset Optimization Report — Saylo Herbs India
 
-Date: **2026-12-15**  
-Generator: Python Pillow **13.0.0** (WebP, JPEG, PNG; PHP `gd` and `imagick` are not installed locally).
+Date: **2026-12-15** (Updated: **Phase 7B Local Rollout**)  
+Generator: `tools/optimize_images.py` using Python Pillow **13.0.0** (`tools/requirements-images.txt`; PHP `gd` and `imagick` are not installed locally).
 
-> **Non-destructive guarantee:** All optimized WebP candidates were generated in `public/assets/images/optimized/` (gitignored). All **161/161** original images in `public/images/` and `public/image/` passed post-run SHA-256 checksum verification with **0 mismatches**. No database image paths were modified.
+> **Non-destructive guarantee:** All optimized WebP files live in `public/assets/images/optimized/` (gitignored). All **161/161** original images in `public/images/` and `public/image/` passed post-rollout SHA-256 checksum verification with **0 mismatches**. No database image paths were modified.
+
+## Phase 7B — Local WebP Delivery Activated (Reversible)
+
+- **Backend:** `app/Services/ImageOptimizationService.php` loads `storage/data/image_optimization_manifest.json`, checks `is_file()` + non-empty size on disk for every mapped WebP & responsive `_800.webp` variant, filters traversal/invalid paths, and returns a compact `image_map` inside `public_data` (16 dynamic entries: 2 hero banners + 14 products; loader logo is static `<picture>` in `public/index.html`).
+- **Kill-switch:** Set `IMAGE_OPT_ENABLED=false` in `.env` to instantly fall back to raw original PNG/JPEG paths with zero code or DB changes.
+- **Frontend:** `public/assets/js/image-opt.js` emits `<picture class="opt-pic"><source type="image/webp" srcset="..."><img src="/images/..." data-orig-src="..."></picture>` with `.opt-pic { display: contents; }` in `components.css`, plus a capture-phase `error` listener (and `checkExistingPictures()`) that strips broken `<source>` elements and reloads the original PNG/JPEG (guarded by `dataset.optRetried='1'`).
+- **Future admin uploads:** Unmapped URLs without an optimized WebP candidate cleanly render plain `<img>` pointing to the uploaded original file. Admin previews continue serving original uploaded files.
+
+## Reproducible Asset Generation & Deployment Packaging Workflow
+
+1. Install dependency:
+   ```powershell
+   pip install -r tools/requirements-images.txt
+   ```
+2. Export referenced local image paths from DB, `products_data.json`, and `public/index.html` (use `--map-legacy-host` only to normalize legacy local-only URL strings without making network requests):
+   ```powershell
+   php tools/export_image_refs.php --map-legacy-host --out=storage/data/image_refs.json
+   ```
+3. Generate WebPs + checksum manifest (incremental: unchanged SHA-256 files are skipped):
+   ```powershell
+   python tools/optimize_images.py --refs storage/data/image_refs.json
+   ```
+4. Validate all originals, WebPs, responsive variants, and SHA-256 checksums before packaging:
+   ```powershell
+   python tools/optimize_images.py --validate-only
+   ```
+5. **Deployment packaging strategy:** Keep `public/assets/images/optimized/` **gitignored** (do not commit generated binary assets into Git). Generate optimized WebPs + `storage/data/image_optimization_manifest.json` during **release build/preparation**, verify with `--validate-only`, and include both in the deployment artifact package (checksum-verified). Even if an asset were ever omitted, `ImageOptimizationService` fails open to the original PNG/JPEG path for that image.
 
 ## Asset Audit Summary (`public/images/`, `public/image/`, `public/assets/images/`)
 
@@ -25,10 +52,13 @@ Generator: Python Pillow **13.0.0** (WebP, JPEG, PNG; PHP `gd` and `imagick` are
 | **All 56 referenced assets** | **94.54 MB** | **4.03 MB** | **−95.7%** |
 | **Homepage 17 active images** (2 hero + 14 products + loader logo) | **26.17 MB** | **0.83 MB** | **−96.8%** |
 
-## Visual Quality Verification
+## Visual Quality Verification (All 56 Assets — Phase 7B)
 
-- Inspected `hero1.webp` (`1254×1254`, `120 KB`, −94.6%) and `img_1788700370_4811.webp` (`600×600`, `50 KB`, −97.4%): packaging colors, typography, and fine Devanagari text remain crisp and readable with preserved aspect ratios.
-- Responsive `800×800` variants generated for hero banners only (`hero1_800.webp`: 65 KB; `hero2_800.webp`: 84 KB).
+- Generated labeled contact sheets covering **all 56/56** optimized WebP files (2 hero banners, 1 loader logo, 14 product main images, and 39 product detail banners) plus a side-by-side **Original PNG vs WebP** comparison sheet (`hero1`, `hero2`, `Saylo Hair Oil`, `Herbal Tooth Powder`).
+- Verified crisp English and Devanagari packaging text, intact colors, preserved aspect ratios, and clean transparency/white edges across all 56 images. Zero clipping, banding, or readability regressions detected.
+- Responsive `800×800` variants generated for hero banners (`hero1_800.webp`: 65 KB; `hero2_800.webp`: 84 KB) and wired via `srcset` + `sizes="(max-width: 800px) 100vw, 1254px"`.
+- Incidental note on original artwork (preserved verbatim, not altered): `img_1779875729_2498.png` reads `"Actiev"`, `img_1789644840_3097.png` repeats `"Dalchini Oil Dalchini Oil"`, and `img_1788702315_6259.png` reads `"Harada"`.
+- See [ASSET_ARCHIVE_MANIFEST.md](ASSET_ARCHIVE_MANIFEST.md) for the deduplicated analysis showing **100% overlap** between the 83 duplicate copies (`128.83 MB`) and 105 unreferenced files (`152.26 MB`).
 
 ## Original → Optimized Mapping (All 56 Referenced Assets)
 

@@ -2,6 +2,16 @@
 
 ## [Unreleased — Branch `modernize/phase4-5`] — 2026-12-15
 
+### Phase 7B — Local WebP Rollout, Tooling & Database Refinement — 2026-12-15
+- Created and verified pre-rollout `sayloherbs_local` SQL backup in `storage/backups/` (`44,920` bytes, 11 `CREATE TABLE`, 74 `INSERT INTO`, SHA-256 verified, gitignored).
+- Added reproducible image optimization workflow: `tools/requirements-images.txt`, `tools/export_image_refs.php` (`--map-legacy-host` local-only normalizer), and `tools/optimize_images.py` (incremental SHA-256 skip, `--validate-only`, deterministic filenames, alpha preservation).
+- Activated reversible local WebP delivery via `app/Services/ImageOptimizationService.php`, `config/app.php` (`IMAGE_OPT_ENABLED` kill-switch), `public/assets/js/image-opt.js` (`<picture>` + capture-phase fallback), `.opt-pic { display: contents; }` in `components.css`, and updates across `index.html`, `banners.js`, `products.js`, `ui.js`, and `main.js`. Fixed duplicate hero `.png` fetch for returning cached visitors by gating early `lsHero` fast-paint on cached `saylo_image_map`.
+- Visually verified **all 56/56** optimized WebP images (contact sheets + side-by-side PNG vs WebP) and confirmed **0 `.png` requests**, **1 `public_data` call**, responsive `_800.webp` hero srcset on mobile, and real-image testimonial thumbnail paint in browser QA.
+- Packaged `database/migrations/002_four_approved_indexes.sql` (manual MySQL Workbench execution; `saylo_dev` lacks `ALTER`/`INDEX` grants), `003_reviews_product_id_proposal.sql`, and `004_consolidate_product_banners_proposal.sql`; revalidated all three strictly on `sayloherbs_test` with rollback verification.
+- Completed 60-run HTTP loopback + 100-run SQL benchmarks (confirming SQL dropped `3.117 → 1.029 ms` / `1.923 ms` with live WebP disk verification; HTTP ~35 ms median dominated by single-threaded Windows PHP dev-server jitter, matching 0-SQL `get_products_file` at `34.60 ms`).
+- Added `docs/ASSET_ARCHIVE_MANIFEST.md` (deduplicated set intersection: 100% overlap between 83 dupes / `128.83 MB` and 105 unreferenced / `152.26 MB`; zero originals modified).
+- Added `tests/image_opt_test.php` (`18/18` passed); re-verified `79/79` regression, `83/83` authenticated E2E, `11/11` JS image-opt unit tests, `23/23` PHP lint, `11/11` JS lint, `161/161` original image checksums, and `11/11` `sayloherbs_local` table checksums intact.
+
 ### Phase 7 — Database Architecture, Asset Optimization & Performance — 2026-12-15
 - Audited all 161 image files (`246.80 MB`, `105` unreferenced/`152.26 MB`, `24` SHA-256 duplicate groups/`128.83 MB` wasted) and generated 56 non-destructive WebP candidates in `public/assets/images/optimized/` (gitignored): all 56 `94.54 → 4.03 MB` (**−95.7%**), homepage 17 images `26.17 → 0.83 MB` (**−96.8%**), loader logo `937 → 5 KB` (**−99.4%**). All `161/161` original checksums verified untouched.
 - Added `SettingsService::getMany()` and refactored `PublicController::publicData()` from 14 to 4 SQL queries (−71.4% DB round trips) while keeping the exact JSON response contract.

@@ -163,7 +163,9 @@ function renderGrid(displayProds) {
       + '<div class="pc-front pc">'
       + '<div class="pc-img' + (imgSrc ? ' has-real-img' : '') + '"><div class="pc-img-bg"></div>' + offBadge
       + (imgSrc
-        ? '<div class="pc-real-wrap"><img src="' + escapeHtml(imgSrc) + '" alt="' + escapeHtml(p.name) + '" loading="lazy" decoding="async" width="286" height="210"></div>'
+        ? '<div class="pc-real-wrap">' + ((typeof ImageOpt !== 'undefined' && ImageOpt.pictureHtml)
+          ? ImageOpt.pictureHtml(imgSrc, { alt: p.name, loading: 'lazy', decoding: 'async', width: 286, height: 210 })
+          : '<img src="' + escapeHtml(imgSrc) + '" alt="' + escapeHtml(p.name) + '" loading="lazy" decoding="async" width="286" height="210">') + '</div>'
         : '<div class="pc-bottle">' + imgHtml + '</div>')
       + '</div>'
       + '<div class="pc-body">'
@@ -352,7 +354,11 @@ function openPanel(i) {
   var spImgEl = document.getElementById('sp-img');
   spImgEl.style.background = spRealImg ? '#fff' : '';
   spImgEl.innerHTML = spRealImg
-    ? '<div style="position:absolute;inset:0;background:#fff;display:flex;align-items:center;justify-content:center;"><img src="' + escapeHtml(spRealImg) + '" alt="' + escapeHtml(p.name) + '" decoding="async" style="width:100%;height:100%;object-fit:contain;display:block;padding:12px;box-sizing:border-box;"></div>'
+    ? '<div style="position:absolute;inset:0;background:#fff;display:flex;align-items:center;justify-content:center;">'
+      + ((typeof ImageOpt !== 'undefined' && ImageOpt.pictureHtml)
+        ? ImageOpt.pictureHtml(spRealImg, { alt: p.name, decoding: 'async', style: 'width:100%;height:100%;object-fit:contain;display:block;padding:12px;box-sizing:border-box;' })
+        : '<img src="' + escapeHtml(spRealImg) + '" alt="' + escapeHtml(p.name) + '" decoding="async" style="width:100%;height:100%;object-fit:contain;display:block;padding:12px;box-sizing:border-box;">')
+      + '</div>'
     : (BOTTLE_BY_CAT[p.cat] || BOTTLE_BY_CAT['default']);
 
   var prodBanners = Array.isArray(p.banners) ? p.banners : [];
@@ -360,7 +366,10 @@ function openPanel(i) {
     var b = prodBanners[n];
     var bImg = b ? safeAssetUrl(b.img) : '';
     if (!bImg) return '';
-    return '<img src="' + escapeHtml(bImg) + '" alt="" loading="lazy" decoding="async" style="width:100%;border-radius:10px;margin-bottom:12px;object-fit:contain;max-height:220px;">'
+    var bMedia = (typeof ImageOpt !== 'undefined' && ImageOpt.pictureHtml)
+      ? ImageOpt.pictureHtml(bImg, { alt: '', loading: 'lazy', decoding: 'async', style: 'width:100%;border-radius:10px;margin-bottom:12px;object-fit:contain;max-height:220px;' })
+      : '<img src="' + escapeHtml(bImg) + '" alt="" loading="lazy" decoding="async" style="width:100%;border-radius:10px;margin-bottom:12px;object-fit:contain;max-height:220px;">';
+    return bMedia
       + (b.txt ? '<p style="font-size:13px;color:#555;margin-bottom:12px;padding:0 4px;">' + escapeHtml(b.txt) + '</p>' : '');
   };
 

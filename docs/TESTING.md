@@ -2,15 +2,20 @@
 
 ## Automated Checks
 
-1. **PHP syntax lint (20 files):**
+1. **PHP syntax lint (23 files):**
    ```powershell
-   Get-ChildItem -Recurse -Filter '*.php' 'app','config','public','tests' | ForEach-Object { php -l $_.FullName }
+   Get-ChildItem -Recurse -Filter '*.php' 'app','config','public','tests','tools' | ForEach-Object { php -l $_.FullName }
    ```
-2. **JavaScript syntax lint (10 files):**
+2. **JavaScript syntax lint (11 files):**
    ```powershell
    Get-ChildItem -Recurse -Filter '*.js' 'public\assets\js' | ForEach-Object { node --check $_.FullName }
    ```
-3. **Unauthenticated API, Security, Isolation & Unit Regression Suite (`79/79 passed`):**
+3. **Image Optimization & Fallback Suite (`18/18` PHP + `11/11` JS unit tests):**
+   ```powershell
+   php tests\image_opt_test.php
+   ```
+   Verifies all 56 manifest items + SHA-256 checksums, `ImageOptimizationService` kill-switch (`IMAGE_OPT_ENABLED=false`), missing-manifest fail-open, traversal filtering, unmapped upload passthrough, live HTTP `200 image/webp` delivery for all 16 dynamic + 1 static loader logo + 2 `_800.webp` hero variants, and `<picture>`/`defer` script order.
+4. **Unauthenticated API, Security, Isolation & Unit Regression Suite (`79/79 passed`):**
    ```powershell
    php -S 127.0.0.1:8000 -t public
    php tests\run_tests.php

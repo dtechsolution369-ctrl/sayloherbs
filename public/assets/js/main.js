@@ -13,10 +13,16 @@
   loadAdminSettings();
   checkAdminData();
 
-  // Fast paint hero banner from localStorage cache while API resolves
+  // Fast paint hero banner from localStorage cache only when image_map is also cached
+  // (avoids fetching duplicate full-size hero PNGs before WebP image_map resolves)
   try {
+    var lsImgMap = JSON.parse(localStorage.getItem('saylo_image_map') || '{}');
+    var hasImgMap = !!(lsImgMap && typeof lsImgMap === 'object' && Object.keys(lsImgMap).length > 0);
+    if (typeof ImageOpt !== 'undefined' && hasImgMap) {
+      ImageOpt.setMap(lsImgMap);
+    }
     var lsHero = JSON.parse(localStorage.getItem('saylo_hero_banners') || '{}');
-    if (lsHero && (lsHero.h1img || lsHero.h2img || lsHero.h3img)) {
+    if (hasImgMap && lsHero && (lsHero.h1img || lsHero.h2img || lsHero.h3img)) {
       applyHeroBanners(lsHero);
     }
   } catch (e) {}
@@ -25,6 +31,10 @@
   function hydrateFromPublicData(forceRefresh) {
     fetchPublicData(!!forceRefresh)
       .then(function (d) {
+        if (typeof ImageOpt !== 'undefined' && d && d.ok && d.data && d.data.image_map) {
+          ImageOpt.setMap(d.data.image_map);
+          try { localStorage.setItem('saylo_image_map', JSON.stringify(d.data.image_map)); } catch (e) {}
+        }
         renderProductsFromData(d);
         applySiteSettings(d);
         if (d && d.ok && d.data && d.data.hero_banners) {
