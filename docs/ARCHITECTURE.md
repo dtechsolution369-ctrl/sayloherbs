@@ -5,7 +5,7 @@
 ```text
 Browser (Storefront / Admin)
   ├── Static Assets: public/assets/{css,js}/, public/images/
-  ├── Public Pages:  public/index.php (loader WebP kill-switch wrapper) → public/index.html (non-WebP fallback), public/saylo_admin.html
+  ├── Public Pages:  public/index.php (SSR logo hydration + IMAGE_OPT_ENABLED WebP kill-switch wrapper) → public/index.html (non-WebP fallback), public/saylo_admin.html
   ├── API Router:    public/saylo_api.php?action=<name>
   │     └── boots config/app.php (PSR-4 autoloader + .env + Logger)
   │     └── connects via config/database.php (PDO)
@@ -49,7 +49,7 @@ Browser (Storefront / Admin)
 - `Middleware/Auth.php` — Hardened session cookie (`HttpOnly`, `SameSite=Lax`, `Secure` on HTTPS, `use_strict_mode`), idle/absolute timeouts, session ID regeneration, CSRF tokens, hashed-IP login rate limiting.
 - `Services/ProductBannerService.php` — Strict 4-slot banner validation/normalization, legacy URL mapping, populated-slot detection, advisory-locked atomic JSON replacement (`flock` + temp write + verify + `rename`), and recovery snapshot writer.
 - `Services/ImageOptimizationService.php` — Manifest loader with on-disk `is_file()` verification, traversal rejection, and `IMAGE_OPT_ENABLED` kill-switch (also honored by `public/index.php` for the static loader logo).
-- `Services/SettingsService.php` — `saylo_settings` accessors including batched `getMany()` (collapses 12 settings queries into 1 on `public_data`) + `password_verify()` with seamless legacy plaintext-to-hash upgrade on login.
+- `Services/SettingsService.php` — `saylo_settings` accessors including batched `getMany()` (collapses 12 settings queries into 1 on `public_data`), centralized `DEFAULT_LOGO_URL` / `resolveLogoUrl()` / `getActiveLogoUrl()` (validates scheme/traversal + local file existence), and `password_verify()` with seamless legacy plaintext-to-hash upgrade on login.
 - `Services/UploadService.php` — Strict MIME (`finfo`), `getimagesize()`, allowlisted extension mapping, random filenames, traversal checks.
 - `Services/BackupService.php` — Private-storage JSON backups, retention limit (10), `MAIL_ENABLED=false` guard, excludes `admin_password`/`backup_email` from exports and preserves them across restore, pre-flight table/column validation, atomic InnoDB transactional restore preserving string primary keys.
 

@@ -7,6 +7,8 @@
 <meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Saylo Herbs India — Admin Panel</title>
+<link rel="icon" type="image/png" href="./images/img_1779878019_4503.png">
+<link rel="apple-touch-icon" href="./images/img_1779878019_4503.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/admin.css">
 </head>
@@ -15,7 +17,7 @@
 <!-- LOGIN -->
 <div id="loginScreen">
   <div class="login-box">
-    <div class="login-logo">🌿</div>
+    <div class="login-logo"><img data-admin-logo="1" src="./images/img_1779878019_4503.png" alt="Saylo Herbs India" width="76" height="76"></div>
     <h2>Saylo Herbs India</h2>
     <p>Admin Panel — Secure Login</p>
     <input type="password" class="login-input" id="loginPw" placeholder="Enter admin password" autocomplete="current-password">
@@ -28,7 +30,7 @@
 <nav class="sidebar" id="sidebar">
   <button class="sb-mob-close" onclick="closeMobSidebar()">✕</button>
   <div class="sb-brand">
-    <div class="sb-logo-ico">🌿</div>
+    <div class="sb-logo-ico"><img data-admin-logo="1" src="./images/img_1779878019_4503.png" alt="Saylo Herbs India" width="38" height="38"></div>
     <div class="sb-brand-text">
       <h3>Saylo Herbs</h3>
       <p>Admin Panel</p>
@@ -199,12 +201,12 @@
       <div class="panel-card">
         <div class="panel-head"><h3>🖼 Brand Logo</h3><button class="btn btn-primary btn-sm" onclick="saveLogo()">💾 Save</button></div>
         <div class="panel-body">
-          <p style="font-size:.8rem;color:var(--muted);margin-bottom:14px;">Website ke footer mein dikhne wala logo yahan upload karo. Agar upload nahi karte toh default green leaf icon dikhega.</p>
+          <p style="font-size:.8rem;color:var(--muted);margin-bottom:14px;">Updates the company logo across the loading screen, header, mobile drawer, About section, footer, and admin panel. Leaving it unset uses the authentic default Saylo Herbs India logo.</p>
 
           <!-- Current preview -->
-          <div id="logo-preview-box" style="display:none;text-align:center;margin-bottom:16px;">
-            <img id="logo-preview-img" src="" style="max-height:100px;max-width:200px;border-radius:12px;border:2px solid var(--g200);padding:8px;background:var(--g800);">
-            <br><button onclick="clearLogo()" style="margin-top:8px;background:#ef4444;color:white;border:none;border-radius:6px;padding:5px 14px;font-size:.75rem;cursor:pointer;">✕ Remove Logo</button>
+          <div id="logo-preview-box" style="display:block;text-align:center;margin-bottom:16px;">
+            <img id="logo-preview-img" src="./images/img_1779878019_4503.png" alt="Company Logo Preview" style="max-height:110px;max-width:200px;object-fit:contain;border-radius:12px;border:2px solid var(--g200);padding:8px;background:#fff;">
+            <br><button onclick="clearLogo()" style="margin-top:8px;background:#ef4444;color:white;border:none;border-radius:6px;padding:5px 14px;font-size:.75rem;cursor:pointer;">✕ Reset to Default Logo</button>
           </div>
 
           <!-- Upload -->
@@ -230,7 +232,7 @@
 
       <div class="panel-card" style="background:#f0fdf4;border-color:#86efac;">
         <div class="panel-body" style="padding:1rem;">
-          <p style="font-size:.8rem;color:#166534;font-weight:600;">ℹ️ Logo save karne ke baad website ke footer mein dikhega. Page refresh karein.</p>
+          <p style="font-size:.8rem;color:#166534;font-weight:600;">ℹ️ Saved logo applies consistently across the storefront and admin panel. Clearing restores the authentic default logo.</p>
         </div>
       </div>
     </div>

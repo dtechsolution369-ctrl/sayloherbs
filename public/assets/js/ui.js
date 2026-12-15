@@ -7,6 +7,64 @@ var YT_VIDEOS = [];
 var tC = 0;
 var pickedStar = 0;
 var _dbReviews = [];
+var DEFAULT_LOGO_URL = '/images/img_1779878019_4503.png';
+
+function normalizeLogoCompareKey(url) {
+  if (!url || typeof url !== 'string') return '';
+  var u = url.trim();
+  if (u.indexOf('./images/') === 0) return u.slice(1);
+  if (u.indexOf('images/') === 0) return '/' + u;
+  return u;
+}
+
+function applySiteLogo(rawUrl) {
+  var safeConfigured = safeAssetUrl(rawUrl);
+  var activeLogo = safeConfigured || DEFAULT_LOGO_URL;
+  var activeKey = normalizeLogoCompareKey(activeLogo);
+
+  document.querySelectorAll('img[data-saylo-logo="1"]').forEach(function (img) {
+    var currentRaw = img.getAttribute('data-orig-src') || img.getAttribute('src') || '';
+    if (normalizeLogoCompareKey(currentRaw) === activeKey) {
+      img.style.display = 'block';
+      return;
+    }
+    var alt = img.getAttribute('alt') || 'Saylo Herbs India';
+    var cls = img.className || '';
+    var style = img.getAttribute('style') || 'width:100%;height:100%;object-fit:contain;border-radius:50%;display:block;';
+    var newHtml = (typeof ImageOpt !== 'undefined' && ImageOpt.pictureHtml)
+      ? ImageOpt.pictureHtml(activeLogo, { alt: alt, cls: cls, decoding: 'async', style: style })
+      : '<img src="' + escapeHtml(activeLogo) + '" alt="' + escapeHtml(alt) + '" class="' + escapeHtml(cls) + '" decoding="async" style="' + escapeHtml(style) + '">';
+    var decorated = newHtml.replace('<img ', '<img data-saylo-logo="1" ');
+    var target = (img.parentElement && img.parentElement.tagName === 'PICTURE') ? img.parentElement : img;
+    if (target.parentNode) {
+      var tmp = document.createElement('div');
+      tmp.innerHTML = decorated;
+      if (tmp.firstChild) target.parentNode.replaceChild(tmp.firstChild, target);
+    }
+  });
+}
+
+// Runtime fallback if a configured logo URL fails to load (404/network error)
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('error', function (e) {
+    var img = e.target;
+    if (!img || img.tagName !== 'IMG' || img.getAttribute('data-saylo-logo') !== '1') return;
+    if (img.getAttribute('data-logo-fallback-applied') === '1') return;
+    // Allow image-opt.js one chance to fall back from WebP <source> to original custom logo first
+    if (img.dataset && img.dataset.optRetried === '1' && img.getAttribute('data-logo-retried-orig') !== '1') {
+      img.setAttribute('data-logo-retried-orig', '1');
+      return;
+    }
+    var currentSrc = img.getAttribute('data-orig-src') || img.getAttribute('src') || '';
+    if (normalizeLogoCompareKey(currentSrc) === normalizeLogoCompareKey(DEFAULT_LOGO_URL)) return;
+    img.setAttribute('data-logo-fallback-applied', '1');
+    if (img.parentElement && img.parentElement.tagName === 'PICTURE') {
+      img.parentElement.querySelectorAll('source').forEach(function (s) { s.remove(); });
+    }
+    img.setAttribute('data-orig-src', DEFAULT_LOGO_URL);
+    img.src = DEFAULT_LOGO_URL;
+  }, true);
+}
 
 // ===== LOADER =====
 function initLoader() {
@@ -61,29 +119,7 @@ function applySiteSettings(d) {
     }
   }
 
-  var logoUrl = safeAssetUrl(d.data.logo);
-  if (logoUrl) {
-    var abImg = document.getElementById('abLogoImg');
-    var abFb = document.getElementById('abLogoFallback');
-    if (abImg) {
-      abImg.src = logoUrl;
-      abImg.style.display = 'block';
-      if (abFb) abFb.style.display = 'none';
-    }
-    var ftImg = document.getElementById('ft-logo-img');
-    if (ftImg) {
-      ftImg.src = logoUrl;
-      ftImg.style.display = 'block';
-      var svgEl = ftImg.nextElementSibling;
-      if (svgEl && svgEl.tagName === 'svg') svgEl.style.display = 'none';
-    }
-    var hdOrb = document.querySelector('.logo-orb');
-    if (hdOrb) {
-      hdOrb.innerHTML = (typeof ImageOpt !== 'undefined' && ImageOpt.pictureHtml)
-        ? ImageOpt.pictureHtml(logoUrl, { alt: 'Saylo Herbs India', decoding: 'async', style: 'width:100%;height:100%;object-fit:contain;border-radius:50%;' })
-        : '<img src="' + escapeHtml(logoUrl) + '" alt="Saylo Herbs India" style="width:100%;height:100%;object-fit:contain;border-radius:50%;">';
-    }
-  }
+  applySiteLogo(d.data.logo);
 }
 
 // ===== YOUTUBE VIDEOS =====

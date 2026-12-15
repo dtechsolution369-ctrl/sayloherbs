@@ -51,7 +51,7 @@ class PublicController
         $ig = $rawSettings['ig_url'] ?? '';
         $tw = $rawSettings['tw_url'] ?? '';
         $email = $rawSettings['email'] ?? '';
-        $logo = $rawSettings['logo_url'] ?? '';
+        $logo = $this->settings->resolveLogoUrl($rawSettings['logo_url'] ?? '');
         $hero = $decodeJson($rawSettings['hero_banners'] ?? '{}');
         $ytVideos = $decodeJson($rawSettings['yt_videos'] ?? '[]');
 

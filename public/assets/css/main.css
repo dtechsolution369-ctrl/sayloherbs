@@ -60,8 +60,11 @@ a { text-decoration: none; color: inherit; }
 header { position: sticky; top: 0; z-index: 800; background: rgba(255,255,255,.96); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-bottom: 1px solid var(--bd); box-shadow: 0 2px 24px rgba(15,45,30,.08); }
 .hdr { max-width: 1280px; margin: 0 auto; padding: 0 20px; height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .logo { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-.logo-orb { width: 42px; height: 42px; background: var(--g); border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(15,45,30,.3); flex-shrink: 0; }
+.logo-orb { width: 44px; height: 44px; background: #fff; border: 1.5px solid var(--bd); border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 12px rgba(15,45,30,.14); flex-shrink: 0; overflow: hidden; padding: 2px; }
+.logo-orb img { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 50%; }
 .logo-orb svg { width: 22px; height: 22px; }
+.mn-logo-orb { width: 38px; height: 38px; background: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; padding: 2px; box-shadow: 0 2px 10px rgba(0,0,0,.22); }
+.mn-logo-orb img { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 50%; }
 .logo-txt .l1 { display: block; font-family: "Playfair Display", serif; font-size: .92rem; font-weight: 700; color: var(--g); line-height: 1.2; white-space: nowrap; }
 .logo-txt .l2 { font-size: .5rem; font-weight: 700; letter-spacing: 2.5px; text-transform: uppercase; color: var(--o); white-space: nowrap; display: block; }
 nav.desk { display: none; align-items: center; gap: 20px; }
@@ -241,7 +244,8 @@ footer { background: white; padding: 0 0 100px; color: #1a5c38; position: relati
 .ft-in { max-width: 1280px; margin: 0 auto; position: relative; z-index: 1; }
 .ft-brand { padding-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,.12); margin-bottom: 16px; }
 .ft-row { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
-.ft-orb { width: 38px; height: 38px; background: rgba(255,255,255,.15); border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid rgba(255,255,255,.2); }
+.ft-orb { width: 44px; height: 44px; background: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid rgba(255,255,255,.35); overflow: hidden; padding: 2px; flex-shrink: 0; }
+.ft-orb img { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 50%; }
 .ft-orb svg { width: 18px; height: 18px; }
 .ft-bn { font-family: "Playfair Display", serif; font-size: 1rem; color: white; font-weight: 700; }
 .ft-bt { font-size: .5rem; letter-spacing: 2.5px; text-transform: uppercase; color: #a7f3c0; }

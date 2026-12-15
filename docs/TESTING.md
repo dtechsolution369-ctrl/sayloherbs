@@ -2,7 +2,7 @@
 
 ## Automated Checks
 
-1. **PHP syntax lint (27 files):**
+1. **PHP syntax lint (28 files):**
    ```powershell
    Get-ChildItem -Recurse -Filter '*.php' 'app','config','public','tests','tools' | ForEach-Object { php -l $_.FullName }
    ```
@@ -10,6 +10,12 @@
    ```powershell
    Get-ChildItem -Recurse -Include '*.js' 'public\assets\js','tests' | ForEach-Object { node --check $_.FullName }
    ```
+3. **Original Company Logo Branding Suite (`25/25 passed`):**
+   ```powershell
+   php tests\logo_branding_test.php
+   ```
+   Covers authentic logo PNG existence & SHA-256, `SettingsService::DEFAULT_LOGO_URL`, static HTML favicon + all 5 storefront logo slots + admin login/sidebar/preview (zero placeholder leaf SVGs/`🌿`/`#abLogoFallback`), `resolveLogoUrl()` fallback/XSS/traversal/missing-file checks, live `public_data` logo + WebP map, SSR `public/index.php` hydration (`IMAGE_OPT_ENABLED=true` and `false` → 0 `.webp` refs), and Node.js `applySiteLogo()` + two-stage WebP→original→default error fallback tests.
+   Also verified isolated `save_logo` E2E on `127.0.0.1:8001` (`sayloherbs_test`): **9/9 passed** (invalid URL `400`, traversal `400`, custom logo reflected in `public_data` + all 5 SSR slots + favicon, missing local file fallback, `{clear:true}` reset).
 3. **Product Interaction, Side Panel UX & UI Polish Regression Suite (`23/23 passed`):**
    ```powershell
    node tests\product_ux_test.js
@@ -19,7 +25,7 @@
    ```powershell
    php tests\image_opt_test.php
    ```
-   Verifies all 56 manifest items + SHA-256 checksums, `ImageOptimizationService` kill-switch (`IMAGE_OPT_ENABLED=false`), `public/index.php` loader-logo kill-switch (0 `.webp` refs when false), static `public/index.html` fallback containing no hardcoded `.webp`, missing-manifest fail-open, traversal filtering, unmapped upload passthrough, live HTTP `200 image/webp` delivery for all **55** dynamic `image_map` entries (2 hero + 14 products + 39 consolidated detail banners) + 1 static loader logo + 2 `_800.webp` hero variants, and `<picture>`/`defer` script order.
+   Verifies all 56 manifest items + SHA-256 checksums, `ImageOptimizationService` kill-switch (`IMAGE_OPT_ENABLED=false`), `public/index.php` 5-slot logo kill-switch (0 `.webp` refs when false), static `public/index.html` fallback containing no hardcoded `.webp`, missing-manifest fail-open, traversal filtering, unmapped upload passthrough, live HTTP `200 image/webp` delivery for all **56** dynamic `image_map` entries (1 logo + 2 hero + 14 products + 39 consolidated detail banners) + 2 `_800.webp` hero variants, and `<picture>`/`defer` script order.
 4. **Phase 7C Banner Preservation, Migration 004 & Migration 003 Suite (`31/31 passed` on `sayloherbs_test`):**
    ```powershell
    $env:SAYLO_ENV_FILE = "$PWD\.env.test"

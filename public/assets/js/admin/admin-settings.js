@@ -12,6 +12,7 @@ function fetchAdminSettings() {
     if (res.ok && res.data) {
       _serverSettingsCache = res.data;
       if (res.data.wa) _adminWA = String(res.data.wa);
+      if (typeof syncAdminLogos === 'function') syncAdminLogos(res.data.logo_url || '');
       return res.data;
     }
     return null;
@@ -96,22 +97,32 @@ function clearBanner(n) {
 }
 
 /* ── LOGO & BRANDING ── */
+var ADMIN_DEFAULT_LOGO_URL = '/images/img_1779878019_4503.png';
+
+function syncAdminLogos(rawUrl) {
+  var active = adminSafeAssetUrl(rawUrl || '') || ADMIN_DEFAULT_LOGO_URL;
+  document.querySelectorAll('img[data-admin-logo="1"]').forEach(function (el) {
+    el.src = active;
+  });
+}
+
 function loadLogoPage() {
   fetchAdminSettings().then(function (s) {
     var logoUrl = s ? adminSafeAssetUrl(s.logo_url || '') : '';
     var box = document.getElementById('logo-preview-box');
     var img = document.getElementById('logo-preview-img');
     var inp = document.getElementById('logo-url-inp');
+    if (box) box.style.display = 'block';
     if (logoUrl) {
       if (img) img.src = logoUrl;
-      if (box) box.style.display = 'block';
       if (inp) inp.value = logoUrl;
       window._pendingLogo = logoUrl;
     } else {
-      if (box) box.style.display = 'none';
+      if (img) img.src = ADMIN_DEFAULT_LOGO_URL;
       if (inp) inp.value = '';
       window._pendingLogo = null;
     }
+    syncAdminLogos(logoUrl);
   });
 }
 
@@ -127,30 +138,36 @@ function previewLogoUrl() {
   var safe = adminSafeAssetUrl(document.getElementById('logo-url-inp').value.trim());
   var box = document.getElementById('logo-preview-box');
   var img = document.getElementById('logo-preview-img');
-  if (safe) { img.src = safe; box.style.display = 'block'; window._pendingLogo = safe; }
-  else { box.style.display = 'none'; window._pendingLogo = null; }
+  if (box) box.style.display = 'block';
+  if (safe) { img.src = safe; window._pendingLogo = safe; }
+  else { img.src = ADMIN_DEFAULT_LOGO_URL; window._pendingLogo = null; }
 }
 
 function saveLogo() {
   var url = (window._pendingLogo || document.getElementById('logo-url-inp').value.trim());
   if (!url) { toast('❌ Upload a logo or enter a valid URL first'); return; }
   adminApi('save_logo', { logo_url: url }, 'POST').then(function (res) {
-    if (res.ok) toast('✅ Logo saved on server');
-    else toast('⚠️ ' + (res.error || 'Logo save failed'));
+    if (res.ok) {
+      syncAdminLogos(url);
+      toast('✅ Logo saved on server');
+    } else {
+      toast('⚠️ ' + (res.error || 'Logo save failed'));
+    }
   });
 }
 
 function clearLogo() {
-  if (!confirm('Remove the website logo?')) return;
+  if (!confirm('Reset to the default Saylo Herbs India logo?')) return;
   adminApi('save_logo', { clear: true }, 'POST').then(function (res) {
     if (res.ok) {
-      document.getElementById('logo-preview-box').style.display = 'none';
-      document.getElementById('logo-preview-img').src = '';
+      document.getElementById('logo-preview-box').style.display = 'block';
+      document.getElementById('logo-preview-img').src = ADMIN_DEFAULT_LOGO_URL;
       document.getElementById('logo-url-inp').value = '';
       window._pendingLogo = null;
-      toast('✅ Logo removed');
+      syncAdminLogos('');
+      toast('✅ Default logo restored');
     } else {
-      toast('⚠️ ' + (res.error || 'Failed to clear logo'));
+      toast('⚠️ ' + (res.error || 'Failed to reset logo'));
     }
   });
 }

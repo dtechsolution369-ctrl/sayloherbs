@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Helpers\Logger;
+use App\Helpers\Response;
 use PDO;
 
 /**
@@ -12,6 +13,8 @@ use PDO;
  */
 class SettingsService
 {
+    public const DEFAULT_LOGO_URL = '/images/img_1779878019_4503.png';
+
     private PDO $db;
     /** @var array<string, mixed> */
     private array $config;
@@ -69,6 +72,31 @@ class SettingsService
         }
         $decoded = json_decode($raw, true);
         return is_array($decoded) ? $decoded : $default;
+    }
+
+    /**
+     * Validate a configured logo URL and fall back to the authentic local logo
+     * when unset, empty, malformed, or pointing to a missing local /images/ file.
+     */
+    public function resolveLogoUrl(?string $rawLogoUrl): string
+    {
+        $configured = Response::cleanUrl($rawLogoUrl ?? '', true);
+        if ($configured === '') {
+            return self::DEFAULT_LOGO_URL;
+        }
+        $publicDir = rtrim((string) ($this->config['public_dir'] ?? ''), '/\\');
+        if ($publicDir !== '' && str_starts_with($configured, '/images/')) {
+            if (!is_file($publicDir . $configured)) {
+                Logger::warning('Configured local logo file missing; falling back to default logo', ['url' => $configured]);
+                return self::DEFAULT_LOGO_URL;
+            }
+        }
+        return $configured;
+    }
+
+    public function getActiveLogoUrl(): string
+    {
+        return $this->resolveLogoUrl($this->get('logo_url', ''));
     }
 
     /**

@@ -98,7 +98,7 @@ $api = is_string($apiRaw) ? json_decode($apiRaw, true) : null;
 check('Live public_data returns ok with image_map', is_array($api) && !empty($api['ok']) && isset($api['data']['image_map']));
 
 $liveMap = $api['data']['image_map'] ?? [];
-check('Live image_map contains 55 entries (2 hero + 14 products + 39 detail banners)', count($liveMap) === 55, 'got ' . count($liveMap));
+check('Live image_map contains 56 entries (1 logo + 2 hero + 14 products + 39 detail banners)', count($liveMap) === 56, 'got ' . count($liveMap));
 
 $httpBad = 0;
 $webpTotal = 0;
@@ -133,7 +133,7 @@ $lBody = curl_exec($ch);
 $lCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
 $lCt = (string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
 curl_close($ch);
-check('All 55 mapped WebP URLs return HTTP 200 image/webp', $httpBad === 0, "bad={$httpBad}");
+check('All 56 mapped WebP URLs return HTTP 200 image/webp', $httpBad === 0, "bad={$httpBad}");
 check('Loader logo WebP returns HTTP 200 image/webp', $lCode === 200 && str_contains(strtolower($lCt), 'webp'));
 $webpTotal += is_string($lBody) ? strlen($lBody) : 0;
 $pngTotal += (int) @filesize($publicDir . '/images/img_1779878019_4503.png');
@@ -151,9 +151,10 @@ foreach (['/assets/images/optimized/hero1_800.webp', '/assets/images/optimized/h
 }
 check('Responsive hero _800.webp variants return HTTP 200', $rhCode === 0);
 
-// Static HTML served at / (via public/index.php) has <picture> loader logo & image-opt.js loaded with defer before banners.js
+// Static HTML served at / (via public/index.php) has <picture> for all 5 logo slots & image-opt.js loaded with defer before banners.js
 $html = (string) @file_get_contents($base . '/');
-check('Storefront / (index.php) uses <picture> for loader logo when IMAGE_OPT_ENABLED=true', str_contains($html, 'assets/images/optimized/img_1779878019_4503.webp') && str_contains($html, 'data-orig-src="./images/img_1779878019_4503.png"'));
+$logoPicCount = substr_count($html, 'assets/images/optimized/img_1779878019_4503.webp');
+check('Storefront / (index.php) uses <picture> for all 5 logo slots when IMAGE_OPT_ENABLED=true', $logoPicCount === 5 && substr_count($html, 'data-orig-src="./images/img_1779878019_4503.png"') === 5, "picCount={$logoPicCount}");
 check('Storefront HTML loads image-opt.js before banners.js with defer', strpos($html, 'assets/js/image-opt.js" defer') !== false && strpos($html, 'assets/js/image-opt.js" defer') < strpos($html, 'assets/js/banners.js" defer'));
 
 // Static fallback public/index.html contains NO hardcoded .webp URL
