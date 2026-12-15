@@ -207,7 +207,7 @@ for (let i = 0; i < built.length; i++) {
     if ((!slot || !slot.img) && els['sp-img'].classList.contains('is-banner')) missingFallbackCount++;
   }
 
-  // Count preserved text-only slots
+  // Count preserved non-redundant text-only slots & verify redundant headings are suppressed
   if (Array.isArray(p.banners)) {
     p.banners.forEach((slot, sIdx) => {
       if (slot && !slot.img && slot.txt && slot.txt.trim()) {
@@ -221,7 +221,49 @@ for (let i = 0; i < built.length; i++) {
 ok('All 14 products swap #sp-img accurately on every tab & reset to overview/scrollTop=0', wrongTopImgCount === 0, 'bad=' + wrongTopImgCount);
 ok('Zero duplicate <img> or <picture> tags inside ANY tab pane across all 14 products', dupBannerCount === 0, 'dups=' + dupBannerCount);
 ok('Tabs without banner image fall back cleanly to original product image (never empty)', missingFallbackCount === 0, 'bad=' + missingFallbackCount);
-ok('All 7 text-only banner slots (incl. Khaj Ointement + 6 overview notes) are preserved', textOnlyPreservedCount === 7, 'preserved=' + textOnlyPreservedCount);
+ok('Meaningful text-only slot preserved (Khaj Ointement) while 6 redundant "How It Works" labels hidden', textOnlyPreservedCount === 1, 'preserved=' + textOnlyPreservedCount);
+
+// Verify all 12 redundant standalone headings hidden, meaningful notes kept
+sandbox.openPanel(hairIdx, cardEls[hairIdx]);
+ok('Hair Oil hides redundant "Benefits" note & "How It Works" note while keeping real instructions',
+  !els['spc-benefits'].innerHTML.includes('sp-banner-note')
+  && !els['spc-overview'].innerHTML.includes('How It Works')
+  && els['spc-howto'].innerHTML.includes('Take a suitable amount of hair oil')
+);
+sandbox.openPanel(toothIdx, cardEls[toothIdx]);
+ok('Tooth Powder hides redundant "How To Use" note while keeping dental problems note',
+  !els['spc-howto'].innerHTML.includes('sp-banner-note')
+  && els['spc-benefits'].innerHTML.includes('Common Dental Problems')
+);
+ok('isRedundantBannerHeading never strips meaningful text containing a heading word',
+  sandbox.isRedundantBannerHeading('Benefits: relieves knee pain', 'benefits') === false
+  && sandbox.isRedundantBannerHeading('Benefits', 'benefits') === true
+  && sandbox.isRedundantBannerHeading('Key Ingredients', 'ingr') === true
+  && sandbox.isRedundantBannerHeading('How To Use', 'howto') === true
+);
+
+// --- TASK 02: DISCOUNT BADGE & LOADER LEAF CSS CHECKS ---
+console.log('\n=== TASK 02: Discount badge & loader leaf safeguards ===');
+ok('Discount badge hidden when price == MRP, price > MRP, or invalid',
+  sandbox.getValidDiscountBadge({ price: 'Rs.399.00', mrp: 'Rs.399.00', off: '' }) === ''
+  && sandbox.getValidDiscountBadge({ price: 'Rs.450.00', mrp: 'Rs.399.00', off: '15% OFF' }) === ''
+  && sandbox.getValidDiscountBadge({ price: 'Rs.0.00', mrp: 'Rs.399.00', off: '10% OFF' }) === ''
+);
+ok('Discount badge preserves genuine discounts (explicit or computed, ignoring 0%)',
+  sandbox.getValidDiscountBadge({ price: 'Rs.299.00', mrp: 'Rs.399.00', off: '20% OFF' }) === '20% OFF'
+  && sandbox.getValidDiscountBadge({ price: 'Rs.299.00', mrp: 'Rs.399.00', off: '' }) === '25% OFF'
+  && sandbox.getValidDiscountBadge({ price: 'Rs.299.00', mrp: 'Rs.399.00', off: '0%' }) === '25% OFF'
+);
+sandbox.openPanel(hairIdx, cardEls[hairIdx]);
+ok('#sp-off hidden when Saylo Hair Oil price == MRP', els['sp-off'].textContent === '' && els['sp-off'].style.display === 'none');
+ok('All 14 cards hide .pc-off when price == MRP', !els.prodsGrid.innerHTML.includes('class="pc-off"'));
+
+const mainCss = fs.readFileSync(path.join(root, 'public/assets/css/main.css'), 'utf8');
+const loaderCss = mainCss.slice(mainCss.indexOf('/* ===== LOADER ===== */'), mainCss.indexOf('/* ===== OFFER STRIP ===== */'));
+ok('Loader CSS keeps leaves behind logo (z-index 1 vs 2), pointer-events:none, and off center lane',
+  loaderCss.includes('z-index: 1;') && loaderCss.includes('z-index: 2;')
+  && loaderCss.includes('pointer-events: none;') && !loaderCss.includes('left: 50%;')
+);
 
 // Khaj Ointement explicit check
 sandbox.openPanel(khajIdx, cardEls[khajIdx]);

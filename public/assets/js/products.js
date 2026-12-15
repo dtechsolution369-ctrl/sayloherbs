@@ -163,6 +163,42 @@ function buildProdsFromAdmin(adminProds) {
     });
 }
 
+function parseDisplayMoney(val) {
+  var num = parseFloat(String(val === null || val === undefined ? '' : val).replace(/[^0-9.\-]/g, ''));
+  return isFinite(num) ? num : NaN;
+}
+
+function getValidDiscountBadge(p) {
+  if (!p) return '';
+  var priceNum = parseDisplayMoney(p.price);
+  var mrpNum = parseDisplayMoney(p.mrp);
+  // Hide badge whenever selling price equals/exceeds MRP or values are invalid
+  if (!(priceNum > 0 && mrpNum > 0 && priceNum < mrpNum)) {
+    return '';
+  }
+  var rawOff = (typeof p.off === 'string') ? p.off.trim() : '';
+  if (rawOff && !/^0+%?$/i.test(rawOff) && !/^-/.test(rawOff) && !/nan/i.test(rawOff)) {
+    return rawOff;
+  }
+  var pct = Math.round(((mrpNum - priceNum) / mrpNum) * 100);
+  return pct > 0 ? (pct + '% OFF') : '';
+}
+
+var REDUNDANT_HEADINGS_BY_TAB = {
+  overview: ['overview', 'description', 'about', 'how it works'],
+  benefits: ['benefits', 'key benefits', 'product benefits'],
+  ingr: ['ingredients', 'key ingredients', 'main ingredients', 'composition'],
+  howto: ['how to use', 'usage', 'directions', 'how it works']
+};
+
+function isRedundantBannerHeading(txt, tabId) {
+  var list = REDUNDANT_HEADINGS_BY_TAB[tabId];
+  if (!list) return false;
+  var normalized = String(txt || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!normalized) return true;
+  return list.indexOf(normalized) !== -1;
+}
+
 function renderGrid(displayProds) {
   var grid = document.getElementById('prodsGrid');
   if (!grid) return;
@@ -174,7 +210,8 @@ function renderGrid(displayProds) {
     var imgHtml = imgSrc
       ? ''
       : (BOTTLE_HTML[p.cat] || '<div style="font-size:3rem;text-align:center;padding-top:20px;">' + escapeHtml(p.icon || '🌿') + '</div>');
-    var offBadge = p.off ? '<div class="pc-off">' + escapeHtml(p.off) + '</div>' : '';
+    var validOff = getValidDiscountBadge(p);
+    var offBadge = validOff ? '<div class="pc-off">' + escapeHtml(validOff) + '</div>' : '';
     var mrpHtml = p.mrp ? '<div class="pc-mrp">' + escapeHtml(p.mrp) + '</div>' : '';
     return '<div class="pc-wrap" data-cat="' + escapeHtml(catKey) + '" id="pfw' + i + '" role="button" tabindex="0" aria-label="View details for ' + escapeHtml(p.name) + '" onclick="openPanel(' + i + ', this)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openPanel(' + i + ', this);}">'
       + '<div class="pc-inner">'
@@ -375,9 +412,10 @@ function renderSidePanelImage(p, tabId) {
   }
 }
 
-function renderBannerTextNote(slot) {
+function renderBannerTextNote(slot, tabId) {
   var txt = slot && typeof slot.txt === 'string' ? slot.txt.trim() : '';
-  return txt ? '<p class="sp-banner-note">' + escapeHtml(txt) + '</p>' : '';
+  if (!txt || (tabId && isRedundantBannerHeading(txt, tabId))) return '';
+  return '<p class="sp-banner-note">' + escapeHtml(txt) + '</p>';
 }
 
 function openPanel(i, triggerEl) {
@@ -394,7 +432,12 @@ function openPanel(i, triggerEl) {
   document.getElementById('sp-name').textContent = p.name;
   document.getElementById('sp-price').textContent = p.price;
   document.getElementById('sp-mrp').textContent = p.mrp;
-  document.getElementById('sp-off').textContent = p.off;
+  var spOffEl = document.getElementById('sp-off');
+  var validOff = getValidDiscountBadge(p);
+  if (spOffEl) {
+    spOffEl.textContent = validOff;
+    spOffEl.style.display = validOff ? '' : 'none';
+  }
 
   var prodBanners = Array.isArray(p.banners) ? p.banners : [];
   var slotOverviewNote = (prodBanners[2] && typeof prodBanners[2] === 'object') ? prodBanners[2] : null;
@@ -404,7 +447,8 @@ function openPanel(i, triggerEl) {
   if (aboutTxt) overviewParts.push('<p class="sp-overview-txt">' + escapeHtml(aboutTxt) + '</p>');
   if (descTxt && descTxt !== aboutTxt) overviewParts.push('<p class="sp-overview-txt">' + escapeHtml(descTxt) + '</p>');
   if (slotOverviewNote && !safeAssetUrl(slotOverviewNote.img)) {
-    overviewParts.push(renderBannerTextNote(slotOverviewNote));
+    var ovNoteHtml = renderBannerTextNote(slotOverviewNote, 'overview');
+    if (ovNoteHtml) overviewParts.push(ovNoteHtml);
   }
   if (!overviewParts.filter(Boolean).length) {
     overviewParts.push('<p class="sp-overview-txt">100% Natural Ayurvedic product from Saylo Herbs India.</p>');
@@ -414,19 +458,19 @@ function openPanel(i, triggerEl) {
   if (overviewEl) overviewEl.innerHTML = overviewParts.join('');
 
   // Text-only content below tabs (zero duplicate banner images inside tab panes)
-  document.getElementById('spc-benefits').innerHTML = renderBannerTextNote(prodBanners[3])
+  document.getElementById('spc-benefits').innerHTML = renderBannerTextNote(prodBanners[3], 'benefits')
     + '<ul class="sp-benefit-list">'
     + (p.benefits || []).map(function (b) {
       return '<li><svg viewBox="0 0 20 20"><path d="M10 2C5.6 2 2 5.6 2 10s3.6 8 8 8 8-3.6 8-8-3.6-8-8-8zm-1 11.4L5.3 9.7l1.4-1.4L9 10.6l4.3-4.3 1.4 1.4-4.7 4.7z"/></svg>' + escapeHtml(b) + '</li>';
     }).join('')
     + '</ul>';
 
-  document.getElementById('spc-ingr').innerHTML = renderBannerTextNote(prodBanners[1])
+  document.getElementById('spc-ingr').innerHTML = renderBannerTextNote(prodBanners[1], 'ingr')
     + '<div class="sp-ingr-chips">'
     + (p.ingr || []).map(function (x) { return '<span class="sp-ingr-chip">' + escapeHtml(x) + '</span>'; }).join('')
     + '</div>';
 
-  document.getElementById('spc-howto').innerHTML = renderBannerTextNote(prodBanners[0])
+  document.getElementById('spc-howto').innerHTML = renderBannerTextNote(prodBanners[0], 'howto')
     + '<ol class="sp-how-steps">'
     + (p.howto || []).map(function (s) { return '<li>' + escapeHtml(s) + '</li>'; }).join('')
     + '</ol>';

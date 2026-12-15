@@ -83,6 +83,7 @@
 .sp-price { font-size: 1.1rem; font-weight: 700; color: var(--o3); }
 .sp-mrp { font-size: .75rem; color: rgba(255,255,255,.4); text-decoration: line-through; }
 .sp-off { background: var(--o); color: white; font-size: .58rem; font-weight: 700; padding: 2px 7px; border-radius: 4px; }
+.sp-off:empty { display: none; }
 .sp-body { flex: 1; padding: 18px; }
 .sp-prod-img { height: 260px; width: 100%; background: linear-gradient(160deg,#f4fcf8,#eaf5ef); border-radius: var(--r16); display: flex; align-items: center; justify-content: center; margin-bottom: 16px; position: relative; overflow: hidden; box-shadow: 0 2px 12px rgba(15,45,30,.08); border: 1px solid #eee; padding: 10px; box-sizing: border-box; transition: height .25s ease; }
 .sp-prod-img.is-real { background: #fff; }

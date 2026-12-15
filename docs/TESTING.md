@@ -10,11 +10,11 @@
    ```powershell
    Get-ChildItem -Recurse -Include '*.js' 'public\assets\js','tests' | ForEach-Object { node --check $_.FullName }
    ```
-3. **Product Interaction & Side Panel UX Regression Suite (`15/15 passed`):**
+3. **Product Interaction, Side Panel UX & UI Polish Regression Suite (`23/23 passed`):**
    ```powershell
    node tests\product_ux_test.js
    ```
-   Covers single-click `openPanel(i, this)` (no `.flipped` rotation), independent share/buy `stopPropagation()`, all 14 migrated products swapping `#sp-img` across `Overview`/`Benefits`/`Ingredients`/`How To Use`/`Reviews`, zero duplicate images inside `#spc-*`, all 7 text-only slots preserved (`Saylo Khaj Ointement` + 6 `"How It Works"` notes), `IMAGE_OPT_ENABLED=false` PNG fallback, `Escape` close, focus restoration (`preventScroll`), 5× repeated open/close, and category filter preservation.
+   Covers single-click `openPanel(i, this)` (no `.flipped` rotation), independent share/buy `stopPropagation()`, all 14 migrated products swapping `#sp-img` across `Overview`/`Benefits`/`Ingredients`/`How To Use`/`Reviews`, zero duplicate images inside `#spc-*`, meaningful text-only note preservation (`Saylo Khaj Ointement`) while suppressing 12 redundant standalone headings, `getValidDiscountBadge()` (hides when `price >= mrp` or invalid, preserves genuine discounts), `#loader` leaf layering/lane CSS safeguards, `IMAGE_OPT_ENABLED=false` PNG fallback, `Escape` close, focus restoration (`preventScroll`), 5× repeated open/close, and category filter preservation.
 3. **Image Optimization & Kill-Switch Suite (`20/20` PHP + `11/11` JS unit tests):**
    ```powershell
    php tests\image_opt_test.php
