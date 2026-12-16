@@ -255,6 +255,7 @@ footer { background: white; padding: 0 0 100px; color: #1a5c38; position: relati
 .ft-s svg { width: 15px; height: 15px; fill: rgba(255,255,255,.7); }
 .ft-s:hover { background: #f97316; border-color: #f97316; transform: translateY(-2px); }
 .ft-s:hover svg { fill: white; }
+#ftWa svg, #ftWa:hover svg { fill: none; }
 .ft-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 14px; margin-bottom: 20px; }
 .ft-col h5 { font-size: .57rem; font-weight: 700; letter-spacing: 2.5px; text-transform: uppercase; color: #1a5c38; margin-bottom: 10px; border-bottom: 2px solid #f97316; padding-bottom: 5px; display: inline-block; }
 .ft-col ul { list-style: none; }
