@@ -48,8 +48,8 @@ function renderDashboard() {
     setText('ds-enquiries-t', (d.new_enquiries || 0) + ' new · ' + (d.business_enquiries || 0) + ' biz · ' + (d.contact_enquiries || 0) + ' contact');
     setText('ds-reviews', d.reviews || 0);
     setText('ds-reviews-t', (d.pending_reviews || 0) + ' pending · avg ' + (d.avg_approved_rating ? Number(d.avg_approved_rating).toFixed(1) : '—'));
-    setText('ds-subscribers', d.subscribers_enabled ? (d.newsletter_subscribers || 0) : 'Pending');
-    setText('ds-subscribers-t', d.subscribers_enabled ? 'Active subscribers' : 'Awaiting Migration 005');
+    setText('ds-subscribers', d.subscribers_enabled ? (d.newsletter_subscribers || 0) : '—');
+    setText('ds-subscribers-t', d.subscribers_enabled ? 'Active subscribers' : 'Table unavailable');
     setText('ds-order-value', moneyFmt(d.total_order_value || 0));
     setText('ds-confirmed-sales', moneyFmt(d.confirmed_sales || 0));
     setText('ds-paid-revenue', 'N/A (no payment records)');
@@ -777,8 +777,8 @@ function renderSubscribers() {
     }
     if (!res.data.schema_ready) {
       if (notice) notice.style.display = 'block';
-      if (cnt) cnt.textContent = 'Pending Migration 005';
-      tb.innerHTML = '<tr><td colspan="5"><div class="empty-state"><div class="es-ico">🗄</div><p>Table <code>saylo_subscribers</code> awaits approval (Migration 005).</p></div></td></tr>';
+      if (cnt) cnt.textContent = 'Unavailable';
+      tb.innerHTML = '<tr><td colspan="5"><div class="empty-state"><div class="es-ico">🗄</div><p>Table <code>saylo_subscribers</code> is not initialized on this database.</p></div></td></tr>';
       return;
     }
     if (notice) notice.style.display = 'none';

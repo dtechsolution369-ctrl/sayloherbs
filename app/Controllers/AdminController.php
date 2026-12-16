@@ -938,7 +938,7 @@ class AdminController
         $this->auth->requireAdminCsrf($body);
 
         if (!SchemaInspector::hasTable($this->db, 'saylo_subscribers')) {
-            Response::err('Newsletter storage is awaiting Migration 005 approval.', 503);
+            Response::err('Newsletter storage is unavailable on this database.', 503);
         }
         $id = (int) ($body['id'] ?? 0);
         $status = strtolower(Response::cleanString($body['status'] ?? '', 20));
@@ -962,7 +962,7 @@ class AdminController
         $this->auth->requireAdminCsrf($body);
 
         if (!SchemaInspector::hasTable($this->db, 'saylo_subscribers')) {
-            Response::err('Newsletter storage is awaiting Migration 005 approval.', 503);
+            Response::err('Newsletter storage is unavailable on this database.', 503);
         }
         $id = (int) ($body['id'] ?? 0);
         if ($id <= 0) {

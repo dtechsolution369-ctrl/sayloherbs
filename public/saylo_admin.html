@@ -557,7 +557,7 @@
     <!-- ── NEWSLETTER SUBSCRIBERS ── -->
     <div class="page" id="pg-subscribers">
       <div id="subMigrationNotice" style="display:none;background:#fffbeb;border:1px solid #fcd34d;color:#92400e;border-radius:10px;padding:10px 14px;font-size:0.8rem;margin-bottom:12px;">
-        ⏳ Newsletter subscriber persistence requires <strong>Migration 005</strong> (<code>saylo_subscribers</code>) approval before enabling on <code>sayloherbs_local</code>.
+        ⚠️ Newsletter subscriber table (<code>saylo_subscribers</code>) is not initialized on this database.
       </div>
       <div class="panel-card">
         <div class="panel-head">
@@ -857,7 +857,7 @@
       </div>
       <div class="form-grid">
         <div class="form-field"><label class="form-label">Product</label><select class="form-select" id="rv-product"><option value="">-- Select Product --</option></select></div>
-        <div class="form-field"><label class="form-label">Star Rating</label><select class="form-select" id="rv-stars"><option value="5">★★★★★ — 5 Stars</option><option value="4">★★★★☆ — 4 Stars</option><option value="3">★★★☆☆ — 3 Stars</option></select></div>
+        <div class="form-field"><label class="form-label">Star Rating</label><select class="form-select" id="rv-stars"><option value="5">★★★★★ — 5 Stars</option><option value="4">★★★★☆ — 4 Stars</option><option value="3">★★★☆☆ — 3 Stars</option><option value="2">★★☆☆☆ — 2 Stars</option><option value="1">★☆☆☆☆ — 1 Star</option></select></div>
       </div>
       <div class="form-field"><label class="form-label">Review Text *</label><textarea class="form-textarea" id="rv-text" placeholder="Customer ki review yahan likhein..."></textarea></div>
       <div class="form-field"><label class="form-label">Status</label><select class="form-select" id="rv-status"><option value="approved">✅ Approved (Visible on website)</option><option value="pending">⏳ Pending (Awaiting moderation)</option><option value="rejected">✕ Rejected (Hidden)</option></select></div>

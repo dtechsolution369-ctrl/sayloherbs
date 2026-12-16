@@ -1,13 +1,13 @@
 # Database Architecture & Migration Plan — Saylo Herbs India
 
-Date: **2026-12-15**  
-Local MySQL: **8.0.46** (`sayloherbs_local` — **not modified**; all migration & rollback tests ran exclusively on `sayloherbs_test`).  
+Date: **2026-12-16**  
+Local MySQL: **8.0.46** (`sayloherbs_local` — Migrations **002, 003, 004, and 005** applied & verified; all migration & rollback tests ran exclusively on `sayloherbs_test`).  
 Target Production: **Hostinger MariaDB** (InnoDB, `utf8mb4_unicode_ci`).
 
 ## 1. Current vs Recommended Schema Summary
 
-- All **11** tables in `sayloherbs_local` use **InnoDB** and `utf8mb4_unicode_ci`.
-- **Active tables (6):** `saylo_products`, `saylo_settings`, `saylo_testimonials`, `saylo_orders`, `saylo_enquiries`, `saylo_reviews`.
+- All **12** tables in `sayloherbs_local` use **InnoDB** and `utf8mb4_unicode_ci`.
+- **Active tables (7):** `saylo_products`, `saylo_settings`, `saylo_testimonials`, `saylo_orders`, `saylo_enquiries`, `saylo_reviews`, `saylo_subscribers` (added in Migration 005).
 - **Legacy/redundant tables (3):** `products` (14 rows matching `saylo_products`), `orders` (0 rows), `categories` (5 rows, missing `Oral Care`).
 - **Local snapshot tables (2):** `saylo_products_backup_20261205`, `saylo_settings_backup_20261205` (keep locally until rotation/retention confirmed).
 - **Recommended future improvements (approval required):**
@@ -44,7 +44,7 @@ Target Production: **Hostinger MariaDB** (InnoDB, `utf8mb4_unicode_ci`).
 | [002_four_approved_indexes.sql](../database/migrations/002_four_approved_indexes.sql) | **4 approved additive `BTREE` indexes** (7 column entries) | Verified + rollback verified | **APPLIED & VERIFIED** via MySQL Workbench (intact post-7C closure) |
 | [003_reviews_product_id_proposal.sql](../database/migrations/003_reviews_product_id_proposal.sql) | `saylo_reviews.product_id` `INT` → `VARCHAR(50) NULL` (no FK yet) | **31-test suite verified + reverted** | **APPLIED & VERIFIED** via MySQL Workbench (`varchar(50)`, `Null=YES`, `Default=NULL`; schema-aware backend live; 3 rollback guard queries documented) |
 | [004_consolidate_product_banners_proposal.sql](../database/migrations/004_consolidate_product_banners_proposal.sql) + [tools/migrate_banners.php](../tools/migrate_banners.php) | Migrate 46 banner slots (39 local `/images/` + 7 text-only) into `saylo_products.banners` & sync `products_data.json` | **Verified** (all failure/rollback/idempotency cases) | **APPLIED & VERIFIED** (`14/14` updated, `46` slots, `39` local `/images/`, `7` text-only, `0` missing, `0` legacy host refs in `products_data.json`; repeat dry-run reports `0` pending; pre-state backup `banners_pre_mig004_sayloherbs_local_2026-12-15_140955.json`) |
-| [005_phase8_business_integration.sql](../database/migrations/005_phase8_business_integration.sql) | Additive Phase 8 fields (`saylo_reviews.city`, `saylo_orders.{order_ref,email,items_json,notes,idempotency_key}`, `saylo_enquiries.{enquiry_ref,business_name,email,subject,interest,idempotency_key}`) + `saylo_subscribers` table | **Verified + rollback verified** (`35/35` Phase 8 suite on `sayloherbs_test`) | **PROPOSED — awaiting explicit approval** (do not run without backup & sign-off) |
+| [005_phase8_business_integration.sql](../database/migrations/005_phase8_business_integration.sql) | Additive Phase 8 fields (12 cols across reviews/orders/enquiries, 9 indexes) + `saylo_subscribers` table | **Verified + rollback + re-apply verified** (`43/43` Phase 8 suite on `sayloherbs_test`) | **APPLIED & VERIFIED** via MySQL Workbench (2026-12-15; warning `1681` non-blocking on `TINYINT(1)`; **do NOT re-execute**) |
 
 ## 7. Recommended Migration Execution Order (Existing Installations)
 
@@ -53,8 +53,13 @@ Target Production: **Hostinger MariaDB** (InnoDB, `utf8mb4_unicode_ci`).
 3. Deploy application code containing `ProductBannerService` + schema-aware `AdminController` (protects banners immediately even before Migration 004).
 4. Run **Migration 004** dry-run, review report, then `--apply` (`php tools/migrate_banners.php --target-db=<db> --apply`) *(done on `sayloherbs_local`)*.
 5. Execute **Migration 003** (`003_reviews_product_id_proposal.sql`) in MySQL Workbench / DBA session *(done on `sayloherbs_local`)*.
-6. *(Optional — requires approval)* Execute **Migration 005** (`005_phase8_business_integration.sql`) in MySQL Workbench / DBA session to enable `saylo_subscribers`, `saylo_reviews.city`, structured `order_ref`/`items_json`/`idempotency_key`, and structured `enquiry_ref`/`business_name`/`email`/`subject`.
-7. Canonical [database/schema/schema.sql](../database/schema/schema.sql) reflects Migrations 002 & 003 for new installations; Migration 004 remains a separate **data migration** for existing installations.
+6. Execute **Migration 005** (`005_phase8_business_integration.sql`) in MySQL Workbench / DBA session *(done on `sayloherbs_local`; enables `saylo_subscribers`, `saylo_reviews.city`, structured `order_ref`/`items_json`/`email`/`notes`/`idempotency_key`, and structured `enquiry_ref`/`business_name`/`email`/`subject`/`interest`/`idempotency_key`)*.
+7. Canonical [database/schema/schema.sql](../database/schema/schema.sql) reflects Migrations **002, 003, and 005** for new installations; Migration 004 remains a separate **data migration** for existing installations.
+
+- **Pre-Migration 005 verified backup (external to repo):**
+  - Path: `D:\Pratham\Saylo\database backup\sayloherbs_local_pre_migration005.sql`
+  - Size: **`43,578` bytes**, SHA-256: `bcc11afa5366ea12ebdef68d4b314c0c0d7e036e247c27e39fb496f29c09e739`
+  - Isolated restore verification strictly into `sayloherbs_test`: **11/11** pre-Migration-005 tables restored cleanly (`80` statements executed, `22` `LOCK/UNLOCK TABLES` skipped for restricted `saylo_test`, `SET NAMES utf8mb4` + `SET TIME_ZONE='+00:00'` preserved) and matched post-Migration-005 `sayloherbs_local` original columns bit-for-bit via SHA-256. Immediately scrubbed from `sayloherbs_test`.
 
 - **Pre-Phase 7C verified backups (gitignored):**
   - DB dump: `storage/backups/sayloherbs_local_pre_phase7c_2026-12-15_133515.sql` (`45,131 B`, SHA-256 `e7fab78ba59cd14414fd5f2c4c42c964d93dee68012b85cd85f62fa1fc7a6782`, 11 `CREATE TABLE`, 74 `INSERT INTO`, 4 `idx_saylo_` indexes)

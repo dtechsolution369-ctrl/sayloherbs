@@ -66,5 +66,5 @@ All persistent business workflows now use MySQL authoritatively — see [BUSINES
 | Cart + Checkout (`cart.js` + `sendOrder()`) | `POST save_order` (server-recalculated DB prices) | **Yes** | No | Optional link w/ `order_ref` | Completed & verified |
 | Business Enquiry (`sendBF()`) | `POST save_enquiry` (`Distributorship`/`Franchise`/`Wholesale`) | **Yes** | No | Optional link w/ `enquiry_ref` | Completed & verified |
 | Contact Form (`sendContact()`) | `POST save_enquiry` (`type='Contact'`) | **Yes** | No | No | Completed & verified |
-| Newsletter (`subNL()`) | `POST subscribe_newsletter` (opt-in consent + token unsub) | **Awaiting Migration 005** (returns honest `503` locally) | No | No | Verified on `sayloherbs_test`; pending approval for `sayloherbs_local` |
+| Newsletter (`subNL()`) | `POST subscribe_newsletter` (opt-in consent + 48-hex CSPRNG token unsub) | **Yes** (`saylo_subscribers`, Migration 005 applied locally; fail-closed `503` if absent) | No | No | Completed & verified (`43/43` + browser QA) |
 | About Us / WhatsApp Chat / Announcement / YT Videos | `saylo_settings` via `AdminController` → `public_data` | **Yes** | No | No | Completed & verified |

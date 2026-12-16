@@ -9,10 +9,10 @@ All responses return JSON: `{ "ok": true, "data": ... }` or `{ "ok": false, "err
 | `public_data` | `GET` | None | Returns active products, approved reviews (with `product_name`, optional `city`, no `verified`), SQL-computed `review_summary`, active testimonials, hero banners, `about`, `wa_chat`, `announcement`, brand, tagline, logo, WhatsApp, social links, `yt_videos`, and verified `image_map` (empty when `IMAGE_OPT_ENABLED=false`). Never exposes private customer PII, `admin_password`, or `backup_email`. |
 | `get_products_file` | `GET` | None | Reads private `storage/data/products_data.json` snapshot. |
 | `save_review_public` | `POST` | None | Rate-limited (`10/10m`). Validates name/rating (`1–5`)/review (`>=15` chars)/active `product_id` (or `NULL`), blocks 5-min duplicates (`409`), always forces `status='pending'`. |
-| `save_order` | `POST` | None | Rate-limited (`15/10m`). Accepts multi-item `items[]` or single `product_id`/`product`. Rejects inactive/missing products & invalid qty (`400`), recalculates authoritative total strictly from DB `price`, supports `idempotency_key`, returns `order_ref` & encoded `wa_url`. |
-| `save_enquiry` | `POST` | None | Rate-limited (`15/10m`). Handles `Distributorship`, `Franchise`, `Wholesale`, `Contact` (email or phone allowed), and `General`; returns `enquiry_ref` & optional `wa_url`. |
-| `subscribe_newsletter` | `POST` | None | Rate-limited (`15/10m`). Validates email + explicit `consent: true`. Returns honest HTTP `503` until Migration 005 (`saylo_subscribers`) is applied; handles duplicates and resubscribes afterward. |
-| `unsubscribe_newsletter` | `POST` | None | Safe token-based unsubscribe (`unsubscribe_token`). Returns `503` pre-Migration-005. |
+| `save_order` | `POST` | None | Rate-limited (`15/10m`). Accepts multi-item `items[]` or single `product_id`/`product`. Rejects inactive/missing products & invalid qty (`400`), recalculates authoritative total strictly from DB `price`, supports `idempotency_key` (including concurrent MySQL `1062` duplicate-key recovery returning HTTP `200` `duplicate: true`), retries rare `order_ref` collisions, returns `order_ref` & encoded `wa_url`. |
+| `save_enquiry` | `POST` | None | Rate-limited (`15/10m`). Handles `Distributorship`, `Franchise`, `Wholesale`, `Contact` (email or phone allowed), and `General`; stores structured Migration 005 columns (`business_name`, `email`, `subject`, `interest`, `enquiry_ref`, `idempotency_key`) with concurrent `1062` duplicate recovery; returns `enquiry_ref` & optional `wa_url`. |
+| `subscribe_newsletter` | `POST` | None | Rate-limited (`15/10m`). Validates email + explicit `consent: true` (never relies on DB default). Persists in `saylo_subscribers` with 48-hex CSPRNG `unsubscribe_token`; handles duplicates (incl. concurrent `1062`) and resubscribes with rotated token. Returns fail-closed HTTP `503` if table missing. |
+| `unsubscribe_newsletter` | `POST` | None | Safe token-based unsubscribe (`unsubscribe_token`); returns `404` on reused/unknown token and `503` if table missing. |
 
 ## Authentication Endpoints
 
@@ -33,7 +33,7 @@ All responses return JSON: `{ "ok": true, "data": ... }` or `{ "ok": false, "err
 | Orders | `GET get_orders` (`&search=`, `&status=`), `POST update_order_status` (`pending`/`confirmed`/`processing`/`shipped`/`completed`/`cancelled`), `POST delete_order`, `POST clear_orders` |
 | Customers | `GET get_customers` (`&search=`; aggregates ALL `saylo_orders` by normalized phone, excludes enquiries) |
 | Enquiries | `GET get_enquiries` (`&search=`, `&type=`, `&status=`), `POST update_enquiry_status` (`new`/`contacted`/`resolved`/`closed`), `POST delete_enquiry`, `POST clear_enquiries` |
-| Subscribers | `GET get_subscribers` (`&search=`, `&status=`; `schema_ready: false` pre-005), `POST update_subscriber_status`, `POST delete_subscriber` |
+| Subscribers | `GET get_subscribers` (`&search=`, `&status=`; `schema_ready: true` post-Migration-005), `POST update_subscriber_status`, `POST delete_subscriber` |
 | Reviews | `GET get_reviews` (`&search=`, `&status=`, joined `product_name`), `POST save_review` (schema-aware `product_id` + optional `city`, supports `approved`/`pending`/`rejected`), `POST delete_review` |
 | Testimonials | `GET get_testimonials`, `POST save_testimonial`, `POST delete_testimonial` |
 | Dashboard | `GET dashboard_stats` (live SQL aggregates incl. status breakdowns, `total_order_value`, `confirmed_sales`, `paid_revenue: null`, `pending_reviews`, `avg_approved_rating`, `contact_enquiries`, `business_enquiries`, `newsletter_subscribers`, `order_trends`) |

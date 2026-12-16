@@ -48,6 +48,9 @@
 | Medium | Public spam / double-submission abuse | Added `App\Helpers\RateLimiter` (file-locked hashed-IP sliding window outside `public/`) on `save_review_public`, `save_order`, `save_enquiry`, `subscribe_newsletter` plus DB `idempotency_key` / short-window duplicate guards (`409`). |
 | Medium | Native PDO `SHOW TABLES LIKE ?` syntax error (`1064`) under `EMULATE_PREPARES=false` | Fixed `SchemaInspector::hasTable()` to query `information_schema.TABLES` with a native prepared statement (compatible with MySQL 8.0 and MariaDB 10.x). |
 | Low | Broken custom admin sidebar logo (`404`) & mobile `360px` admin sidebar overlap | Added `resolved_logo_url` in `getSettings()`, capture-phase `error` fallback on `img[data-admin-logo="1"]`, and `min-width: 0; visibility: hidden; pointer-events: none;` on collapsed mobile `.sidebar`. |
+| Medium | Concurrent duplicate `idempotency_key` race past `SELECT` could trigger HTTP `500` on `UNIQUE KEY` insert | Added `PDOException` errno `1062` recovery loops in `PublicController::{saveOrder,saveEnquiry,subscribeNewsletter}` returning existing record (`200` `duplicate`/`already_subscribed`) and retrying rare random `*_ref` collisions, plus safe code-only error logging (zero raw SQL/PII). Verified via parallel `curl_multi` tests (`43/43`). |
+| Low | Admin review modal `#rv-stars` omitted `1` and `2` star options (risking unintended rating overwrite on edit) | Added `2` and `1` star `<option>` entries matching DB `1–5` range. |
+| Low | Internal migration number echoed in pre-table `503` error strings & admin notices | Replaced with generic fail-closed availability messages while keeping `503` and `schema_ready: false` guards intact. |
 
 ## Remaining Risks Requiring Company Action
 
@@ -58,4 +61,4 @@
 5. **Production HTTPS:** Verify `HTTPS` / `X-Forwarded-Proto: https` so session cookies carry the `Secure` attribute.
 6. **PHP `gd` extension:** Not currently enabled locally (not required for `getimagesize()`, but required if future image resizing/WebP conversion is added).
 7. **Review `public/images/` assets:** Audit untracked images and remove stale duplicates/test uploads (`test_1779787335.jpg`).
-8. **Authenticated E2E verification:** **Completed (`83/83 passed`)** on isolated `sayloherbs_test` (port `8001`). Also removed internal key name echoes (`excluded_settings` / `preserved_settings`) from `BackupService` JSON responses so backup API bodies never mention `admin_password` or `backup_email`.
+8. **Authenticated E2E & Phase 8 verification:** **Completed (`84/84` E2E + `43/43` Phase 8 integration + `88/88` regression)** on isolated `sayloherbs_test` (port `8001`). Verified `BackupService` excludes `admin_password`/`backup_email` while exporting/restoring Migration 005 columns & `saylo_subscribers`, and never echoes internal setting key names.

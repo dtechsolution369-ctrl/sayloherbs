@@ -18,11 +18,11 @@
 ## Database Migration Order (Existing Production / Staging Installs)
 
 1. Take & verify full DB SQL backup **and** separate `storage/data/products_data.json` backup outside `public_html`.
-2. Run [database/migrations/002_four_approved_indexes.sql](../database/migrations/002_four_approved_indexes.sql) (4 additive `BTREE` indexes; verify via `SHOW INDEX`). *(Fresh installs using updated `database/schema/schema.sql` already include Migrations 002 & 003.)*
+2. Run [database/migrations/002_four_approved_indexes.sql](../database/migrations/002_four_approved_indexes.sql) (4 additive `BTREE` indexes; verify via `SHOW INDEX`). *(Fresh installs using updated `database/schema/schema.sql` already include Migrations **002, 003, and 005**.)*
 3. Deploy application code (`ProductBannerService` protects banners even before Migration 004; `AdminController::resolveReviewProductId()` is safe before & after Migration 003).
 4. *(Existing installs only — separate data migration)* Run `php tools/migrate_banners.php --target-db=<db> --dry-run`; review output; then run with `--apply`.
 5. Run [database/migrations/003_reviews_product_id_proposal.sql](../database/migrations/003_reviews_product_id_proposal.sql) on existing installs (verify all 3 rollback guard queries if ever reverting).
-6. *(Optional — requires business approval)* Run [database/migrations/005_phase8_business_integration.sql](../database/migrations/005_phase8_business_integration.sql) to enable newsletter persistence (`saylo_subscribers`), reviewer `city`, structured `order_ref`/`items_json`/`email`/`notes`/`idempotency_key`, and structured `enquiry_ref`/`business_name`/`email`/`subject`/`interest`/`idempotency_key`. *(Application gracefully supports both pre-005 and post-005 schemas; newsletter returns honest HTTP `503` pre-005.)*
+6. Run [database/migrations/005_phase8_business_integration.sql](../database/migrations/005_phase8_business_integration.sql) on existing installs *(applied & verified on `sayloherbs_local`; enables `saylo_subscribers`, reviewer `city`, structured `order_ref`/`items_json`/`email`/`notes`/`idempotency_key`, and structured `enquiry_ref`/`business_name`/`email`/`subject`/`interest`/`idempotency_key`; non-blocking MySQL warning `1681` on `TINYINT(1)`)*. *(Application fails closed with HTTP `503` for newsletter if absent.)*
 7. Ensure Apache `DirectoryIndex index.php index.html` is active so `/` honors `IMAGE_OPT_ENABLED`.
 
 ## Optimized Image Asset Packaging (Release Build)

@@ -443,12 +443,16 @@ function loadBackupPage() {
     var stats = document.getElementById('backupStats');
     if (!stats || !res.ok || !res.data) return;
     var d = res.data;
-    stats.innerHTML = [
+    var backupItems = [
       ['📦 Orders', d.orders || 0],
       ['⭐ Reviews', d.reviews || 0],
       ['🧴 Products', d.products || 0],
       ['📞 Enquiries', d.enquiries || 0]
-    ].map(function (item) {
+    ];
+    if (d.subscribers_enabled) {
+      backupItems.push(['📧 Subscribers', d.newsletter_subscribers || 0]);
+    }
+    stats.innerHTML = backupItems.map(function (item) {
       return '<div style="background:white;border-radius:8px;padding:10px;text-align:center;border:1px solid var(--border)">'
         + '<div style="font-size:1.1rem;">' + item[0] + '</div>'
         + '<div style="font-size:1.4rem;font-weight:700;color:var(--g800);">' + adminEscapeHtml(item[1]) + '</div></div>';

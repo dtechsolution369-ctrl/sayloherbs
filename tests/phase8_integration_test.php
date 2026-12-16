@@ -340,13 +340,107 @@ ok('Newsletter rejects missing consent (400)',
     apiReq("{$base}/saylo_api.php?action=subscribe_newsletter", 'POST', ['email' => 'sub@example.test', 'consent' => false])['code'] === 400);
 $sub1 = apiReq("{$base}/saylo_api.php?action=subscribe_newsletter", 'POST', ['email' => 'sub@example.test', 'consent' => true]);
 $unsubTok = (string) ($sub1['json']['data']['unsubscribe_token'] ?? '');
-ok('Newsletter subscribes with consent and returns unsubscribe token (201)', $sub1['code'] === 201 && strlen($unsubTok) >= 32);
+ok('Newsletter subscribes with consent and returns 48-hex CSPRNG token (201)',
+    $sub1['code'] === 201 && preg_match('/^[a-f0-9]{48}$/', $unsubTok) === 1);
 $subDup = apiReq("{$base}/saylo_api.php?action=subscribe_newsletter", 'POST', ['email' => 'SUB@example.test', 'consent' => true]);
 ok('Newsletter handles duplicate case-insensitively without error', $subDup['code'] === 200 && !empty($subDup['json']['data']['already_subscribed']));
+ok('Newsletter rejects invalid email (400)',
+    apiReq("{$base}/saylo_api.php?action=subscribe_newsletter", 'POST', ['email' => 'not-an-email', 'consent' => true])['code'] === 400);
+ok('Newsletter rejects invalid unsubscribe token (400)',
+    apiReq("{$base}/saylo_api.php?action=unsubscribe_newsletter", 'POST', ['token' => 'bad'])['code'] === 400);
+ok('Admin get_subscribers rejects unauthenticated access (401)',
+    apiReq("{$base}/saylo_api.php?action=get_subscribers", 'GET')['code'] === 401);
 $unsub = apiReq("{$base}/saylo_api.php?action=unsubscribe_newsletter", 'POST', ['token' => $unsubTok]);
 ok('Newsletter token unsubscribe succeeds', $unsub['code'] === 200 && ($unsub['json']['data']['status'] ?? '') === 'unsubscribed');
+ok('Reusing already-unsubscribed token returns 404',
+    apiReq("{$base}/saylo_api.php?action=unsubscribe_newsletter", 'POST', ['token' => $unsubTok])['code'] === 404);
 $subRe = apiReq("{$base}/saylo_api.php?action=subscribe_newsletter", 'POST', ['email' => 'sub@example.test', 'consent' => true]);
-ok('Unsubscribed email can resubscribe cleanly', $subRe['code'] === 200 && !empty($subRe['json']['data']['reactivated']));
+$newTok = (string) ($subRe['json']['data']['unsubscribe_token'] ?? '');
+ok('Unsubscribed email can resubscribe cleanly with rotated token',
+    $subRe['code'] === 200 && !empty($subRe['json']['data']['reactivated']) && $newTok !== '' && $newTok !== $unsubTok);
+
+// Concurrent duplicate submission race check via curl_multi (must never HTTP 500)
+$raceKey = 'race_ord_' . bin2hex(random_bytes(6));
+$racePayload = json_encode([
+    'name' => 'Race Customer',
+    'phone' => '9123456789',
+    'address' => '10 Race Road',
+    'city' => 'Pune',
+    'idempotency_key' => $raceKey,
+    'items' => [['product_id' => 'p001', 'qty' => 1]],
+]);
+$mh = curl_multi_init();
+$handles = [];
+for ($i = 0; $i < 2; $i++) {
+    $ch = curl_init("{$base}/saylo_api.php?action=save_order");
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+        CURLOPT_POSTFIELDS => $racePayload,
+        CURLOPT_TIMEOUT => 10,
+    ]);
+    curl_multi_add_handle($mh, $ch);
+    $handles[] = $ch;
+}
+do {
+    $mrc = curl_multi_exec($mh, $active);
+    if ($active) curl_multi_select($mh, 0.2);
+} while ($active && $mrc === CURLM_OK);
+$raceCodes = [];
+foreach ($handles as $ch) {
+    $raceCodes[] = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_multi_remove_handle($mh, $ch);
+    curl_close($ch);
+}
+curl_multi_close($mh);
+$raceCntStmt = $db->prepare('SELECT COUNT(*) FROM saylo_orders WHERE idempotency_key = ?');
+$raceCntStmt->execute([$raceKey]);
+$raceRows = (int) $raceCntStmt->fetchColumn();
+ok('Concurrent duplicate order requests never 500 and persist exactly 1 row',
+    !in_array(500, $raceCodes, true) && count(array_filter($raceCodes, fn ($c) => in_array($c, [200, 201], true))) === 2 && $raceRows === 1);
+$db->prepare('DELETE FROM saylo_orders WHERE idempotency_key = ?')->execute([$raceKey]);
+
+// Same concurrent duplicate test for enquiries
+$raceEnqKey = 'race_enq_' . bin2hex(random_bytes(6));
+$raceEnqPayload = json_encode([
+    'name' => 'Race Enq',
+    'phone' => '9123456789',
+    'type' => 'Contact',
+    'msg' => 'Testing concurrent duplicate enquiry handling safely.',
+    'idempotency_key' => $raceEnqKey,
+]);
+$mh2 = curl_multi_init();
+$handles2 = [];
+for ($i = 0; $i < 2; $i++) {
+    $ch = curl_init("{$base}/saylo_api.php?action=save_enquiry");
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+        CURLOPT_POSTFIELDS => $raceEnqPayload,
+        CURLOPT_TIMEOUT => 10,
+    ]);
+    curl_multi_add_handle($mh2, $ch);
+    $handles2[] = $ch;
+}
+do {
+    $mrc2 = curl_multi_exec($mh2, $active2);
+    if ($active2) curl_multi_select($mh2, 0.2);
+} while ($active2 && $mrc2 === CURLM_OK);
+$raceEnqCodes = [];
+foreach ($handles2 as $ch) {
+    $raceEnqCodes[] = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_multi_remove_handle($mh2, $ch);
+    curl_close($ch);
+}
+curl_multi_close($mh2);
+$raceEnqCntStmt = $db->prepare('SELECT COUNT(*) FROM saylo_enquiries WHERE idempotency_key = ?');
+$raceEnqCntStmt->execute([$raceEnqKey]);
+$raceEnqRows = (int) $raceEnqCntStmt->fetchColumn();
+ok('Concurrent duplicate enquiry requests never 500 and persist exactly 1 row',
+    !in_array(500, $raceEnqCodes, true) && count(array_filter($raceEnqCodes, fn ($c) => in_array($c, [200, 201], true))) === 2 && $raceEnqRows === 1);
+$db->prepare('DELETE FROM saylo_enquiries WHERE idempotency_key = ?')->execute([$raceEnqKey]);
 
 // Dashboard stats accuracy (zero fake values!)
 $ds = apiReq("{$base}/saylo_api.php?action=dashboard_stats", 'GET', null, $cookieFile)['json']['data'] ?? [];
@@ -376,10 +470,16 @@ ok('public_data never exposes private phones, emails, orders, enquiries, or subs
 // Backup & restore compatibility WITH Migration 005 tables & columns
 $backupSvc = new BackupService($db, (string) $config['backups_dir'], false);
 $createdBk = $backupSvc->createBackup();
-ok('BackupService exports saylo_subscribers + Migration 005 columns cleanly',
+$bkSettingsKeys = array_column($createdBk['data']['tables']['saylo_settings'] ?? [], 'key');
+ok('BackupService exports saylo_subscribers + Migration 005 columns cleanly & excludes credentials',
     isset($createdBk['data']['tables']['saylo_subscribers'])
     && count($createdBk['data']['tables']['saylo_subscribers']) === 1
-    && !empty($createdBk['data']['tables']['saylo_orders'][0]['order_ref']));
+    && !empty($createdBk['data']['tables']['saylo_orders'][0]['order_ref'])
+    && !in_array('admin_password', $bkSettingsKeys, true)
+    && !in_array('backup_email', $bkSettingsKeys, true));
+$dryRes = $backupSvc->restoreBackup($createdBk['data'], true);
+ok('BackupService dry-run validates Migration 005 payload without mutating DB',
+    !empty($dryRes['dry_run']) && ($dryRes['restored']['saylo_subscribers'] ?? 0) === 1);
 $db->exec('DELETE FROM saylo_subscribers');
 $restoreRes = $backupSvc->restoreBackup($createdBk['data'], false);
 ok('BackupService restores saylo_subscribers atomically', ($restoreRes['restored']['saylo_subscribers'] ?? 0) === 1);
@@ -405,6 +505,20 @@ ok('Migration 005 rollback restored canonical 9-table schema on sayloherbs_test'
     !SchemaInspector::hasTable($db, 'saylo_subscribers')
     && !SchemaInspector::hasColumn($db, 'saylo_reviews', 'city')
     && !SchemaInspector::hasColumn($db, 'saylo_orders', 'order_ref'));
+
+$mig005Reapply = (string) file_get_contents(dirname(__DIR__) . '/database/migrations/005_phase8_business_integration.sql');
+// Re-apply Migration 005 so sayloherbs_test matches post-Migration-005 canonical schema (and note warning 1681 is non-blocking)
+foreach (explode(';', preg_replace('/--.*$/m', '', $mig005Reapply)) as $reStmt) {
+    $reStmt = trim($reStmt);
+    if ($reStmt !== '') {
+        $db->exec($reStmt);
+    }
+}
+SchemaInspector::clearCache();
+ok('Migration 005 re-applied cleanly to match post-migration canonical schema',
+    SchemaInspector::hasTable($db, 'saylo_subscribers')
+    && SchemaInspector::hasColumn($db, 'saylo_reviews', 'city')
+    && SchemaInspector::hasColumn($db, 'saylo_orders', 'order_ref'));
 
 echo "\n=== PHASE 8 INTEGRATION SUMMARY: {$pass} passed, {$fail} failed ===\n";
 exit($fail === 0 ? 0 : 1);

@@ -4,7 +4,7 @@ Authoritative reference for how customer-facing actions and admin management syn
 
 ## Core Synchronization Principle
 
-- **MySQL is the single source of truth** for products, product banners, hero banners, logos, settings, About Us, WhatsApp Chat config, announcements, YouTube videos, testimonials, reviews, orders, enquiries, contact messages, and newsletter subscribers (once Migration 005 is approved).
+- **MySQL is the single source of truth** for products, product banners, hero banners, logos, settings, About Us, WhatsApp Chat config, announcements, YouTube videos, testimonials, reviews (with `city`), orders (`order_ref`, `email`, `items_json`, `notes`, `idempotency_key`), enquiries (`enquiry_ref`, `business_name`, `email`, `subject`, `interest`, `idempotency_key`), contact messages, and newsletter subscribers (`saylo_subscribers` — Migration 005 applied & verified locally).
 - **`localStorage` is restricted to temporary client convenience only:**
   - `saylo_cart_v1`: shopping cart items stored strictly as `[{ product_id, qty }]` (zero PII, zero trusted prices).
   - Non-sensitive read caches (`saylo_image_map`, `saylo_hero_banners`, `saylo_products` read fallback when offline).
@@ -42,8 +42,8 @@ Authoritative reference for how customer-facing actions and admin management syn
 
 - Storefront form (`subNL()`) validates email and requires explicit opt-in consent (`#nlConsent`).
 - Submits `POST saylo_api.php?action=subscribe_newsletter`.
-- **Before Migration 005 approval:** returns honest HTTP `503` (never fakes success); admin `get_subscribers` shows `schema_ready: false`.
-- **After Migration 005:** stores unique lowercase email + consent + random `unsubscribe_token` in `saylo_subscribers`, detects duplicates honestly (`already_subscribed: true`), supports token-based unsubscribe (`POST unsubscribe_newsletter`) and resubscribe, and exposes admin list/search/filter/toggle/delete. No marketing emails are sent locally.
+- **Active schema (Migration 005 applied locally):** stores unique lowercase email + explicit consent (`consent=1` validated server-side, never relying on DB default) + 48-hex CSPRNG `unsubscribe_token` (`bin2hex(random_bytes(24))`) in `saylo_subscribers`, handles case-insensitive duplicates honestly (`already_subscribed: true`, plus `1062` concurrent race guard), supports one-time token-based unsubscribe (`POST unsubscribe_newsletter`, `404` on reuse) and resubscribe with rotated token, and exposes admin list/search/filter/toggle/delete. No marketing emails are sent locally.
+- **Pre-Migration-005 safety:** returns fail-closed HTTP `503` without faking success if `saylo_subscribers` is absent on another environment (e.g., fresh staging prior to migration).
 
 ## 6. Dashboard Statistics
 
@@ -53,7 +53,7 @@ Authoritative reference for how customer-facing actions and admin management syn
 - Active products count.
 - Total / new / business / contact enquiries.
 - Total / pending / approved / rejected reviews + average approved rating.
-- Newsletter subscribers (`null` with `"Pending"` display when `saylo_subscribers` is absent).
+- Newsletter subscribers (live count from `saylo_subscribers`; `—` / `"Table unavailable"` only if table is absent).
 - Financial honesty: separates **Total Order Value** (non-cancelled, includes pending WhatsApp orders), **Confirmed Sales Value**, and **Paid Revenue (`null` / N/A — no payment gateway records)**.
 - Recent orders, top products, recent reviews, recent enquiries, and 7-day order trends.
 

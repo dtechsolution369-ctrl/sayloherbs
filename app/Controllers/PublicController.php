@@ -10,6 +10,7 @@ use App\Services\ImageOptimizationService;
 use App\Services\SchemaInspector;
 use App\Services\SettingsService;
 use PDO;
+use PDOException;
 use Throwable;
 
 /**
@@ -507,21 +508,61 @@ class PublicController
         $colSql = implode(', ', array_map(static fn (string $c): string => "`{$c}`", $cols));
         $phSql = implode(', ', array_fill(0, count($cols), '?'));
 
-        try {
-            $this->db->beginTransaction();
-            $stmt = $this->db->prepare("INSERT INTO saylo_orders ({$colSql}) VALUES ({$phSql})");
-            $stmt->execute($vals);
-            $id = (int) $this->db->lastInsertId();
-            $this->db->commit();
-        } catch (Throwable $e) {
-            if ($this->db->inTransaction()) {
-                $this->db->rollBack();
+        $finalRef = $generatedRef;
+        $id = 0;
+        $inserted = false;
+        for ($attempt = 0; $attempt < 3 && !$inserted; $attempt++) {
+            try {
+                $this->db->beginTransaction();
+                $stmt = $this->db->prepare("INSERT INTO saylo_orders ({$colSql}) VALUES ({$phSql})");
+                $stmt->execute($vals);
+                $id = (int) $this->db->lastInsertId();
+                $this->db->commit();
+                $inserted = true;
+            } catch (PDOException $e) {
+                if ($this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                $mysqlErr = (int) ($e->errorInfo[1] ?? 0);
+                if ($mysqlErr === 1062 && $hasIdem && $idemKey !== '') {
+                    $exStmt = $this->db->prepare('SELECT id, order_ref, total, status FROM saylo_orders WHERE idempotency_key = ? LIMIT 1');
+                    $exStmt->execute([$idemKey]);
+                    $existing = $exStmt->fetch(PDO::FETCH_ASSOC);
+                    if ($existing !== false) {
+                        $wa = $this->settings->get('wa_number', '919822966574') ?? '919822966574';
+                        Response::ok([
+                            'id' => (int) $existing['id'],
+                            'order_ref' => (string) ($existing['order_ref'] ?: ('SH-' . $existing['id'])),
+                            'total' => (float) ($existing['total'] ?? 0),
+                            'status' => (string) ($existing['status'] ?? 'pending'),
+                            'duplicate' => true,
+                            'wa_number' => $wa,
+                        ], 200);
+                    }
+                }
+                if ($mysqlErr === 1062 && $hasOrderRef && str_contains($e->getMessage(), 'idx_saylo_orders_ref') && $attempt < 2) {
+                    $finalRef = 'SH-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
+                    $refIdx = array_search('order_ref', $cols, true);
+                    if ($refIdx !== false) {
+                        $vals[$refIdx] = $finalRef;
+                    }
+                    continue;
+                }
+                Logger::error('Order creation failed', ['sqlstate' => $e->getCode(), 'errno' => $mysqlErr]);
+                Response::err('Unable to save order right now. Please try again.', 500);
+            } catch (Throwable $e) {
+                if ($this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                Logger::error('Order creation failed', ['type' => get_class($e)]);
+                Response::err('Unable to save order right now. Please try again.', 500);
             }
-            Logger::error('Order creation failed', ['error' => $e->getMessage()]);
+        }
+        if (!$inserted) {
             Response::err('Unable to save order right now. Please try again.', 500);
         }
 
-        $finalRef = $hasOrderRef ? $generatedRef : ('SH-' . $id);
+        $finalRef = $hasOrderRef ? $finalRef : ('SH-' . $id);
         $waNum = preg_replace('/\D+/', '', (string) ($this->settings->get('wa_number', '919822966574') ?? '919822966574')) ?: '919822966574';
 
         $msgLines = [
@@ -696,10 +737,46 @@ class PublicController
 
         $colSql = implode(', ', array_map(static fn (string $c): string => "`{$c}`", $cols));
         $phSql = implode(', ', array_fill(0, count($cols), '?'));
-        $stmt = $this->db->prepare("INSERT INTO saylo_enquiries ({$colSql}) VALUES ({$phSql})");
-        $stmt->execute($vals);
-        $id = (int) $this->db->lastInsertId();
-        $finalRef = $hasRef ? $generatedRef : (($type === 'Contact' ? 'CNT-' : 'ENQ-') . $id);
+        $finalRef = $generatedRef;
+        $id = 0;
+        $inserted = false;
+        for ($attempt = 0; $attempt < 3 && !$inserted; $attempt++) {
+            try {
+                $stmt = $this->db->prepare("INSERT INTO saylo_enquiries ({$colSql}) VALUES ({$phSql})");
+                $stmt->execute($vals);
+                $id = (int) $this->db->lastInsertId();
+                $inserted = true;
+            } catch (PDOException $e) {
+                $mysqlErr = (int) ($e->errorInfo[1] ?? 0);
+                if ($mysqlErr === 1062 && $hasIdem && $idemKey !== '') {
+                    $exStmt = $this->db->prepare('SELECT id, enquiry_ref, status FROM saylo_enquiries WHERE idempotency_key = ? LIMIT 1');
+                    $exStmt->execute([$idemKey]);
+                    $existing = $exStmt->fetch(PDO::FETCH_ASSOC);
+                    if ($existing !== false) {
+                        Response::ok([
+                            'id' => (int) $existing['id'],
+                            'enquiry_ref' => (string) ($existing['enquiry_ref'] ?: ('ENQ-' . $existing['id'])),
+                            'status' => (string) ($existing['status'] ?? 'new'),
+                            'duplicate' => true,
+                        ], 200);
+                    }
+                }
+                if ($mysqlErr === 1062 && $hasRef && str_contains($e->getMessage(), 'idx_saylo_enquiries_ref') && $attempt < 2) {
+                    $finalRef = ($type === 'Contact' ? 'CNT-' : 'ENQ-') . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
+                    $refIdx = array_search('enquiry_ref', $cols, true);
+                    if ($refIdx !== false) {
+                        $vals[$refIdx] = $finalRef;
+                    }
+                    continue;
+                }
+                Logger::error('Enquiry creation failed', ['sqlstate' => $e->getCode(), 'errno' => $mysqlErr]);
+                Response::err('Unable to save your enquiry right now. Please try again.', 500);
+            }
+        }
+        if (!$inserted) {
+            Response::err('Unable to save your enquiry right now. Please try again.', 500);
+        }
+        $finalRef = $hasRef ? $finalRef : (($type === 'Contact' ? 'CNT-' : 'ENQ-') . $id);
 
         $waNum = preg_replace('/\D+/', '', (string) ($this->settings->get('wa_number', '919822966574') ?? '919822966574')) ?: '919822966574';
         $waText = $type . " Enquiry — Saylo Herbs India\nRef: {$finalRef}\nName: {$name}"
@@ -744,8 +821,8 @@ class PublicController
         }
 
         if (!SchemaInspector::hasTable($this->db, 'saylo_subscribers')) {
-            Logger::warning('Newsletter subscription blocked: saylo_subscribers table pending Migration 005');
-            Response::err('Newsletter storage is not yet enabled (awaiting Migration 005 approval). Your email was not saved.', 503);
+            Logger::warning('Newsletter subscription blocked: saylo_subscribers table unavailable');
+            Response::err('Newsletter storage is temporarily unavailable. Your email was not saved.', 503);
         }
 
         $exStmt = $this->db->prepare('SELECT id, status, unsubscribe_token FROM saylo_subscribers WHERE email = ? LIMIT 1');
@@ -779,12 +856,31 @@ class PublicController
         }
 
         $token = bin2hex(random_bytes(24));
-        $ins = $this->db->prepare(
-            "INSERT INTO saylo_subscribers (email, status, consent, source, unsubscribe_token)
-             VALUES (?, 'subscribed', 1, ?, ?)"
-        );
-        $ins->execute([$email, $source, $token]);
-        $id = (int) $this->db->lastInsertId();
+        try {
+            $ins = $this->db->prepare(
+                "INSERT INTO saylo_subscribers (email, status, consent, source, unsubscribe_token)
+                 VALUES (?, 'subscribed', 1, ?, ?)"
+            );
+            $ins->execute([$email, $source, $token]);
+            $id = (int) $this->db->lastInsertId();
+        } catch (PDOException $e) {
+            $mysqlErr = (int) ($e->errorInfo[1] ?? 0);
+            if ($mysqlErr === 1062) {
+                $reChk = $this->db->prepare('SELECT id, status FROM saylo_subscribers WHERE email = ? LIMIT 1');
+                $reChk->execute([$email]);
+                $row = $reChk->fetch(PDO::FETCH_ASSOC);
+                if ($row !== false) {
+                    Response::ok([
+                        'id' => (int) $row['id'],
+                        'status' => (string) ($row['status'] ?? 'subscribed'),
+                        'already_subscribed' => true,
+                        'message' => 'This email address is already subscribed.',
+                    ], 200);
+                }
+            }
+            Logger::error('Newsletter subscribe failed', ['sqlstate' => $e->getCode(), 'errno' => $mysqlErr]);
+            Response::err('Unable to save subscription right now. Please try again.', 500);
+        }
 
         Logger::info('Newsletter subscriber added', ['subscriber_id' => $id, 'source' => $source]);
         Response::ok([
@@ -802,7 +898,7 @@ class PublicController
         Response::requireMethod('POST');
 
         if (!SchemaInspector::hasTable($this->db, 'saylo_subscribers')) {
-            Response::err('Newsletter storage is not yet enabled (awaiting Migration 005 approval).', 503);
+            Response::err('Newsletter storage is temporarily unavailable.', 503);
         }
 
         $token = Response::cleanString($body['token'] ?? '', 64);

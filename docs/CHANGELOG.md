@@ -1,6 +1,13 @@
 # Changelog — Saylo Herbs India
 
-## [Unreleased — Branch `modernize/phase4-5`] — 2026-12-15
+## [Unreleased — Branch `modernize/phase4-5`] — 2026-12-16
+
+### Phase 8 Final Business Integration Verification & Closure — 2026-12-16
+- **Migration 005 verified on `sayloherbs_local`:** Confirmed **12** InnoDB tables, all **12** new columns across `saylo_reviews`/`saylo_orders`/`saylo_enquiries`, all **9** new secondary/unique `BTREE` indexes, `saylo_subscribers` schema (non-blocking MySQL warning `1681` for `TINYINT(1)` documented), Migration 002 `4` indexes intact, Migration 003 `VARCHAR(50)` intact, Migration 004 `14` products / `46` slots (`39` local `/images/` + `7` text-only) intact, `0` synthetic rows, and **10/11** tables bit-for-bit vs Phase 7B baseline (`saylo_products` changed solely by Migration 004).
+- **Pre-Migration-005 backup verified:** `D:\Pratham\Saylo\database backup\sayloherbs_local_pre_migration005.sql` (`43,578 B`, SHA-256 `bcc11afa5366ea12ebdef68d4b314c0c0d7e036e247c27e39fb496f29c09e739`). Safely restored strictly into `sayloherbs_test` (`80` statements, `22` `LOCK/UNLOCK TABLES` skipped for restricted user, preserving `SET NAMES utf8mb4` + `SET TIME_ZONE='+00:00'`): **11/11** tables matched post-Migration-005 `sayloherbs_local` original columns via SHA-256; immediately scrubbed afterward.
+- **Hardening & UI polish fixes:** Added concurrent `PDOException` errno `1062` duplicate-key recovery + rare `*_ref` collision retries in `PublicController::{saveOrder,saveEnquiry,subscribeNewsletter}` (plus safe code-only logging); added `1★` & `2★` options to `#rv-stars` in `public/saylo_admin.html`; added `Subscribers` card to `#backupStats` in `admin-settings.js`; cleaned stale `"Migration 005"` strings from `503`/fallback copy; fixed `admin.css` horizontal overflow (`min-width: 0` on `.main`, `minmax(0, 1fr)` on `.stat-grid`, responsive `<=480px` topbar/cards).
+- **Schema & docs:** Updated canonical `database/schema/schema.sql` to reflect Migration 005 and updated all 11 documentation files. Reconciled prior `317` vs `327` typo in `PROJECT_STATUS.md`.
+- **Fresh verification:** **345/345** assertions passed (**325/325** repo + **20/20** scratch), **45/45** syntax checks (**31** PHP + **14** JS), **161/161** original image SHA-256 checksums intact, and live browser QA on `127.0.0.1:8001` verified reviews/stars, cart/checkout, enquiries, newsletter, admin subscribers, `#backupPageLastInfo`, announcement sync, `360–1440px` layouts, mobile `360px` sidebar hide, and logout.
 
 ### Phase 8 — Complete Website-Admin Integration & Business Functionality — 2026-12-15
 - **Root cause:** Public review (`submitRev`), order (`sendOrder`), and business enquiry (`sendBF`) forms wrote only to browser `localStorage`, newsletter (`subNL`) was alert-only, and admin `saveAbout`/`saveWAChat` used `localStorage` (`wac-*` vs `wc-*` ID mismatch).

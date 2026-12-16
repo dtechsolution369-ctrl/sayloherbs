@@ -1,4 +1,6 @@
--- Saylo Herbs India — Migration 005 (PROPOSED — DO NOT APPLY TO sayloherbs_local WITHOUT APPROVAL)
+-- Saylo Herbs India — Migration 005 (APPLIED to sayloherbs_local on 2026-12-15 — DO NOT RE-EXECUTE)
+-- Local MySQL note: All 4 statements succeeded; only warning was non-blocking warning 1681
+-- (deprecated integer display width for TINYINT(1) on saylo_subscribers.consent).
 -- Purpose: Minimal additive schema enhancements for Phase 8 complete website-admin integration:
 --   1. saylo_reviews.city            — store optional reviewer city/state cleanly
 --   2. saylo_orders                  — order_ref, email, items_json, notes, idempotency_key + indexes

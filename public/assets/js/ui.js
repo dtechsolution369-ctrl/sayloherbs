@@ -914,7 +914,7 @@ function loadAdminSettings() {
   // About Us and WhatsApp Chat are hydrated from public_data (DB-backed)
 }
 
-// ===== NEWSLETTER (DB-backed with opt-in consent, honest 503 before Migration 005) =====
+// ===== NEWSLETTER (DB-backed with explicit opt-in consent, fail-closed 503 if unavailable) =====
 function subNL() {
   if (_nlSubmitting) return;
   var emailEl = document.getElementById('nlEmail');

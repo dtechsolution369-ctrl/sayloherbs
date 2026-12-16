@@ -2,15 +2,36 @@
 
 ## Automated Checks
 
-1. **PHP syntax lint (30 files):**
+1. **PHP syntax lint (31 files):**
    ```powershell
    Get-ChildItem -Recurse -Filter '*.php' 'app','config','public','tests','tools' | ForEach-Object { php -l $_.FullName }
    ```
-2. **JavaScript syntax lint (13 files):**
+2. **JavaScript syntax lint (14 files):**
    ```powershell
    Get-ChildItem -Recurse -Include '*.js' 'public\assets\js','tests' | ForEach-Object { node --check $_.FullName }
    ```
-3. **Phase 8 Website-Admin Integration & Migration 005 Suite (`35/35 passed` on `sayloherbs_test`):**
+
+## Phase 8 Closure Verified Test Inventory (Freshly Executed 2026-12-16)
+
+> Reconciles the previous `d3731ae` typo in `PROJECT_STATUS.md` (`327/327` written vs `317/317` actual sum: `88+25+20+23+11+35+31+84`).
+
+| Suite | Executed | Passed | Failed | Skipped | Result |
+|---|---:|---:|---:|---:|---|
+| `tests/run_tests.php` | 88 | 88 | 0 | 0 | PASS |
+| `tests/logo_branding_test.php` | 25 | 25 | 0 | 0 | PASS |
+| `tests/image_opt_test.php` | 20 | 20 | 0 | 0 | PASS |
+| `tests/product_ux_test.js` | 23 | 23 | 0 | 0 | PASS |
+| `tests/cart_and_guide_test.js` | 11 | 11 | 0 | 0 | PASS |
+| `tests/phase8_integration_test.php` *(incl. concurrent `curl_multi` `1062` & CSPRNG checks)* | 43 | 43 | 0 | 0 | PASS |
+| `tests/phase7c_migrations_test.php` | 31 | 31 | 0 | 0 | PASS |
+| `tests/authenticated_e2e_test.php` | 84 | 84 | 0 | 0 | PASS |
+| **Repo Suites Subtotal** | **325** | **325** | **0** | **0** | **PASS** |
+| `scratch/test_image_opt_js.js` | 11 | 11 | 0 | 0 | PASS |
+| `scratch/test_admin_logo_e2e.php` | 9 | 9 | 0 | 0 | PASS |
+| **Grand Total** | **345** | **345** | **0** | **0** | **PASS** |
+| Syntax (`php -l` 31 + `node --check` 14) | 45 | 45 | 0 | 0 | PASS |
+
+3. **Phase 8 Website-Admin Integration & Migration 005 Suite (`43/43 passed` on `sayloherbs_test`):**
    ```powershell
    $env:SAYLO_ENV_FILE = "$PWD\.env.test"
    php tests\phase8_integration_test.php
@@ -60,7 +81,7 @@
    $env:SAYLO_TEST_LEGACY_PASS = '<temporary-test-password>'
    php tests\authenticated_e2e_test.php
    ```
-   **Latest result:** **83/83 passed, 0 failed** (re-verified in Phase 7 against isolated `sayloherbs_test` on `127.0.0.1:8001` with `SAYLO_REQUIRED_DB=sayloherbs_test` and isolated `storage/test_runtime/` paths).
+   **Latest result:** **84/84 passed, 0 failed** (re-verified in Phase 8 closure against isolated `sayloherbs_test` on `127.0.0.1:8001` with `SAYLO_REQUIRED_DB=sayloherbs_test` and isolated `storage/test_runtime/` paths).
    Phase 7 also verified: `161/161` original image SHA-256 checksums unchanged, `EXPLAIN` + `DROP INDEX` rollback of 6 proposed additive indexes on `sayloherbs_test`, and `56/56` WebP candidates decoded cleanly with Pillow 13.0.0.
    Also verified authenticated admin browser QA across login, session persistence on reload, product create/edit/MRP/delegated button, order search, customers, enquiries, reviews, testimonials, social links persistence, hero banner persistence, backup creation (`201`), sidebar logout, topbar logout, and browser Back button after logout (`0` console errors, `0` failed requests).
 
@@ -71,7 +92,7 @@
 
 ### Storefront (`http://127.0.0.1:8000/`)
 - Verify 1 request to `saylo_api.php?action=public_data` on load (0 failed requests, 0 console errors).
-- Desktop (`1280x800`): sticky navbar (no wrap/clip), hero banner slides, 14 product cards & images, category filters, double-click quick-view panel, footer category scroll to `#prods`, YouTube video titles (no `"undefined"`), AI Health Assistant recommendations.
+- Desktop (`1280x800`): sticky navbar (no wrap/clip), hero banner slides, 14 product cards & images, category filters, single-click quick-view panel, footer category scroll to `#prods`, YouTube video titles (no `"undefined"`), rule-based Product Guide recommendations.
 - Mobile (`390x844`): 2-column grid, no horizontal overflow, topbar phone single line, sticky bottom bar visible.
 
 ### Admin Panel (`http://127.0.0.1:8000/saylo_admin.html`)
