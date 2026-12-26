@@ -60,7 +60,6 @@ debug_*.html
 /images/test_*.png
 
 # Restructured private files & runtime outputs
-/config/saylo_config.php
 /storage/*
 !/storage/.htaccess
 !/storage/backups/
