@@ -59,10 +59,20 @@ debug_*.html
 /images/test_*.jpeg
 /images/test_*.png
 
-# Restructured private files
+# Restructured private files & runtime outputs
 /config/saylo_config.php
-/storage/
-/public/assets/images/optimized/
+/storage/*
+!/storage/.htaccess
+!/storage/backups/
+/storage/backups/*
+!/storage/backups/.htaccess
+!/storage/logs/
+/storage/logs/*
+!/storage/logs/.htaccess
+!/storage/data/
+/storage/data/*
+!/storage/data/image_optimization_manifest.json
 /public/images/test_*.jpg
 /public/images/test_*.jpeg
 /public/images/test_*.png
+/public/images/*.php

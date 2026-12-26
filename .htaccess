@@ -1,0 +1,31 @@
+# Saylo Herbs India — Root Apache Security & Hostinger Document-Root Router
+# Supports deploying the repository directly into Hostinger public_html/
+# while keeping private backend, config, database, storage, and dotfiles blocked.
+# (If hosting DocumentRoot already points directly to /public, public/.htaccess applies instead.)
+
+Options -Indexes -MultiViews
+RewriteEngine On
+
+# Preserve Let's Encrypt / AutoSSL HTTP-01 domain validation
+RewriteCond %{REQUEST_URI} ^/\.well-known/ [NC]
+RewriteRule ^ - [L]
+
+# Block ALL direct web access to private directories and hidden files (.env, .git, etc.)
+RewriteRule ^(\.|app(?:/|$)|backups(?:/|$)|config(?:/|$)|database(?:/|$)|docs(?:/|$)|storage(?:/|$)|tests(?:/|$)|tools(?:/|$)) - [F,L]
+
+# Block direct access to sensitive root-level or backup/config files
+<FilesMatch "^(\.env.*|\.gitignore|\.gitattributes|README\.md|composer\.(json|lock))$|\.(env|sql|dump|log|bak|ini|git|sh|py)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Allow requests already routed into public/ to pass to public/.htaccess
+RewriteRule ^public(?:/.*)?$ - [L]
+
+# Internally route all public storefront, API, and static asset requests to public/
+RewriteRule ^(.*)$ public/$1 [L,QSA]

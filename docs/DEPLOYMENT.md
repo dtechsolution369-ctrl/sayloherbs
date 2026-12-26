@@ -25,21 +25,22 @@
 6. Run [database/migrations/005_phase8_business_integration.sql](../database/migrations/005_phase8_business_integration.sql) on existing installs *(applied & verified on `sayloherbs_local`; enables `saylo_subscribers`, reviewer `city`, structured `order_ref`/`items_json`/`email`/`notes`/`idempotency_key`, and structured `enquiry_ref`/`business_name`/`email`/`subject`/`interest`/`idempotency_key`; non-blocking MySQL warning `1681` on `TINYINT(1)`)*. *(Application fails closed with HTTP `503` for newsletter if absent.)*
 7. Ensure Apache `DirectoryIndex index.php index.html` is active so `/` honors `IMAGE_OPT_ENABLED`.
 
-## Optimized Image Asset Packaging (Release Build)
+## Image Assets & WebP Packaging (Included for Private Repo / Hostinger Git)
 
-Because `public/assets/images/optimized/` is gitignored, deployments **must** generate and package the optimized WebP files + manifest during release preparation (never omit silently):
+- All `160` company originals (`159` in `public/images/` + `1` in `public/image/`), `58` optimized WebP assets (`public/assets/images/optimized/`), and `storage/data/image_optimization_manifest.json` are tracked in the **private** repository (with `.gitattributes` enforcing binary handling and `/public/images/test_*` excluded).
+- `storage/data/products_data.json` intentionally stays **gitignored** so live admin product updates on Hostinger never cause `git pull` merge conflicts; `AdminController::saveProduct()` and `tools/migrate_banners.php` regenerate it safely outside Git.
+- If new images are uploaded or modified, refresh WebPs before release:
+  1. `pip install -r tools/requirements-images.txt`
+  2. `php tools/export_image_refs.php --map-legacy-host --out=storage/data/image_refs.json`
+  3. `python tools/optimize_images.py --refs storage/data/image_refs.json`
+  4. `python tools/optimize_images.py --validate-only` (must exit `0` with `errors: []`)
+- Note: `ImageOptimizationService` checks `is_file()` for every mapped asset and fails open to original PNG/JPEG if any file is absent.
 
-1. `pip install -r tools/requirements-images.txt`
-2. `php tools/export_image_refs.php --map-legacy-host --out=storage/data/image_refs.json`
-3. `python tools/optimize_images.py --refs storage/data/image_refs.json`
-4. `python tools/optimize_images.py --validate-only` (must exit `0` with `errors: []`)
-5. Bundle `public/assets/images/optimized/` and `storage/data/image_optimization_manifest.json` inside the release archive (never overwrite original `public/images/`).
-6. Note: `ImageOptimizationService` checks `is_file()` for every mapped asset and fails open to original PNG/JPEG if any file is absent.
+## Document Root Layout (Hostinger Git Connector Compatible)
 
-## Document Root Layout
-
-- **Option A (Preferred):** Point domain document root directly to `public/`. Keep `app/`, `config/`, `database/`, `storage/`, and `.env` one level above `public/`.
-- **Option B (If Hostinger locks document root to `public_html`):** Place `app/`, `config/`, `database/`, `storage/`, and `.env` in the parent directory alongside `public_html`, deploy contents of `public/` into `public_html/`, and verify `dirname(__DIR__)` resolves to the parent directory.
+- **Option A (Hostinger hPanel Git Connector directly inside `public_html/`):** Root `.htaccess` blocks direct HTTP access to `app/`, `backups/`, `config/`, `database/`, `docs/`, `storage/`, `tests/`, `tools/`, dotfiles (`.env`, `.git`, keeping `/.well-known/` open for AutoSSL), and internal root files (`403 Forbidden`), while routing frontend/API/asset requests internally into `public/` (where `public/.htaccess` and `public/images/.htaccess` apply).
+- **Option B (Preferred if Custom Document Root / SSH symlink is available):** Point domain document root directly to `public/` and keep `app/`, `config/`, `database/`, `storage/`, and `.env` outside web root.
+- *(Backward-compatible `Option B` deploy: place contents of `public/` into `public_html/` and parent dirs alongside it so `dirname(__DIR__)` resolves to the parent directory.)*
 
 ## File Permissions
 

@@ -1,0 +1,1423 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-15T07:26:44.329105+00:00",
+  "input_dir": "public/images",
+  "output_dir": "public/assets/images/optimized",
+  "profiles": {
+    "hero_banner": {
+      "max_dim": 1254,
+      "quality": 84,
+      "responsive_widths": [
+        800
+      ]
+    },
+    "product_main": {
+      "max_dim": 600,
+      "quality": 85,
+      "responsive_widths": []
+    },
+    "product_banner": {
+      "max_dim": 1200,
+      "quality": 82,
+      "responsive_widths": []
+    },
+    "logo": {
+      "max_dim": 160,
+      "quality": 88,
+      "responsive_widths": []
+    },
+    "other": {
+      "max_dim": 1200,
+      "quality": 82,
+      "responsive_widths": []
+    }
+  },
+  "summary": {
+    "count": 56,
+    "built": 0,
+    "skipped_unchanged": 56,
+    "total_orig_bytes": 99127689,
+    "total_opt_bytes": 4229014,
+    "total_saved_pct": 95.7
+  },
+  "items": [
+    {
+      "original_url": "/images/hero1.png",
+      "optimized_url": "/assets/images/optimized/hero1.webp",
+      "role": "hero_banner",
+      "profile": {
+        "max_dim": 1254,
+        "quality": 84,
+        "responsive_widths": [
+          800
+        ]
+      },
+      "sources": [
+        "saylo_settings.hero_banners.h1img"
+      ],
+      "has_alpha": false,
+      "orig_width": 1254,
+      "orig_height": 1254,
+      "orig_bytes": 2295513,
+      "orig_sha256": "d7b98f2f648449c3dd37ed2ed37b3e7db72b1bcfc232476880cf27f4f056c6b1",
+      "opt_width": 1254,
+      "opt_height": 1254,
+      "opt_bytes": 123342,
+      "opt_sha256": "f95df220b1aa459d00d19235b1dbbdd4bfbf7de445f52e941717458f80667f69",
+      "saved_pct": 94.6,
+      "responsive": [
+        {
+          "url": "/assets/images/optimized/hero1_800.webp",
+          "width": 800,
+          "height": 800,
+          "bytes": 71356,
+          "sha256": "5daab6f9ecae52b1b3653cc95014f411c63f949b1fd73e5c10e419eb23c0614b"
+        }
+      ]
+    },
+    {
+      "original_url": "/images/hero2.png",
+      "optimized_url": "/assets/images/optimized/hero2.webp",
+      "role": "hero_banner",
+      "profile": {
+        "max_dim": 1254,
+        "quality": 84,
+        "responsive_widths": [
+          800
+        ]
+      },
+      "sources": [
+        "saylo_settings.hero_banners.h2img"
+      ],
+      "has_alpha": false,
+      "orig_width": 1254,
+      "orig_height": 1254,
+      "orig_bytes": 1758183,
+      "orig_sha256": "ab96a762a6ab41655017a39a65ec512c04060367c453b9b711599abcab524c7e",
+      "opt_width": 1254,
+      "opt_height": 1254,
+      "opt_bytes": 181638,
+      "opt_sha256": "24f6052b0475ef1ed0c0917e1871eac3a8a92cfb43b71810271264cf77b6b2e5",
+      "saved_pct": 89.7,
+      "responsive": [
+        {
+          "url": "/assets/images/optimized/hero2_800.webp",
+          "width": 800,
+          "height": 800,
+          "bytes": 92768,
+          "sha256": "22dc798db75a4128c0d4f105d2f50298af78ee7e599a1488a7fdb5d2cf462fd3"
+        }
+      ]
+    },
+    {
+      "original_url": "/images/img_1779801916_3562.png",
+      "optimized_url": "/assets/images/optimized/img_1779801916_3562.webp",
+      "role": "product_main",
+      "profile": {
+        "max_dim": 600,
+        "quality": 85,
+        "responsive_widths": []
+      },
+      "sources": [
+        "saylo_products.main_img:p003",
+        "products_data.json:p003"
+      ],
+      "has_alpha": false,
+      "orig_width": 1254,
+      "orig_height": 1254,
+      "orig_bytes": 1543190,
+      "orig_sha256": "a2a79a10d4944e07bb56d5d786193a084fcde0e7b2b7101cfdc81c8b0ed73472",
+      "opt_width": 600,
+      "opt_height": 600,
+      "opt_bytes": 41344,
+      "opt_sha256": "15487ec33afb661e3012894dfb0679407db4eafd5a1bc0dd7d33836984a718dd",
+      "saved_pct": 97.3,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1779802110_4249.png",
+      "optimized_url": "/assets/images/optimized/img_1779802110_4249.webp",
+      "role": "product_main",
+      "profile": {
+        "max_dim": 600,
+        "quality": 85,
+        "responsive_widths": []
+      },
+      "sources": [
+        "saylo_products.main_img:p005",
+        "products_data.json:p005"
+      ],
+      "has_alpha": false,
+      "orig_width": 1254,
+      "orig_height": 1254,
+      "orig_bytes": 1692987,
+      "orig_sha256": "6716cd0032dd66a12bc4d32962060dc6aa8992ba07a56355421f3d9792e8e7b8",
+      "opt_width": 600,
+      "opt_height": 600,
+      "opt_bytes": 41698,
+      "opt_sha256": "5b5797cf638f5844b5fbdfcb58980f38c08a5f3cac96c991f0f7051cabd84846",
+      "saved_pct": 97.5,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1779868373_1791.png",
+      "optimized_url": "/assets/images/optimized/img_1779868373_1791.webp",
+      "role": "product_main",
+      "profile": {
+        "max_dim": 600,
+        "quality": 85,
+        "responsive_widths": []
+      },
+      "sources": [
+        "saylo_products.main_img:p1779868388036",
+        "products_data.json:p1779868388036"
+      ],
+      "has_alpha": false,
+      "orig_width": 1254,
+      "orig_height": 1254,
+      "orig_bytes": 1097226,
+      "orig_sha256": "a46e4319ea3bc1eaed9fb3286310b192c4ac8355ca2875461158e7df3e9f8938",
+      "opt_width": 600,
+      "opt_height": 600,
+      "opt_bytes": 24832,
+      "opt_sha256": "8a9daa848d1f675376ac15b96fe88bcc2d5a7173b0ed082a9c7ee12cd3030f6f",
+      "saved_pct": 97.7,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1779868548_4030.png",
+      "optimized_url": "/assets/images/optimized/img_1779868548_4030.webp",
+      "role": "product_main",
+      "profile": {
+        "max_dim": 600,
+        "quality": 85,
+        "responsive_widths": []
+      },
+      "sources": [
+        "saylo_products.main_img:p1779724385499",
+        "products_data.json:p1779724385499"
+      ],
+      "has_alpha": false,
+      "orig_width": 1254,
+      "orig_height": 1254,
+      "orig_bytes": 1658436,
+      "orig_sha256": "046d31eb17504810fbab327c1dababd2d6cbf28ebcbc5daf9bd840907335a8ca",
+      "opt_width": 600,
+      "opt_height": 600,
+      "opt_bytes": 37898,
+      "opt_sha256": "25b109b741191d94affe1c3f62a8f4467f4d089f20f94fb682a05c60ec341210",
+      "saved_pct": 97.7,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1779868562_8030.png",
+      "optimized_url": "/assets/images/optimized/img_1779868562_8030.webp",
+      "role": "product_main",
+      "profile": {
+        "max_dim": 600,
+        "quality": 85,
+        "responsive_widths": []
+      },
+      "sources": [
+        "saylo_products.main_img:p1779724585947",
+        "products_data.json:p1779724585947"
+      ],
+      "has_alpha": false,
+      "orig_width": 1254,
+      "orig_height": 1254,
+      "orig_bytes": 1874248,
+      "orig_sha256": "7508241f13447c97b87f2d45b299d1a44a9375d75fb36343c70352cc943b460f",
+      "opt_width": 600,
+      "opt_height": 600,
+      "opt_bytes": 29828,
+      "opt_sha256": "b3fd81b81c50bb33e6fb463a09cafb6439bcdc70c9efbde9ff2cca04d86ab13a",
+      "saved_pct": 98.4,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1779870080_3594.png",
+      "optimized_url": "/assets/images/optimized/img_1779870080_3594.webp",
+      "role": "product_main",
+      "profile": {
+        "max_dim": 600,
+        "quality": 85,
+        "responsive_widths": []
+      },
+      "sources": [
+        "saylo_products.main_img:p1779724470835",
+        "products_data.json:p1779724470835"
+      ],
+      "has_alpha": false,
+      "orig_width": 1254,
+      "orig_height": 1254,
+      "orig_bytes": 1595282,
+      "orig_sha256": "fd664303573ece6a894a29175f4e37048b9dcf5078e1e8d966c499cd9ab6da38",
+      "opt_width": 600,
+      "opt_height": 600,
+      "opt_bytes": 50980,
+      "opt_sha256": "6d92fa190828f552e885e55968924efd6ef0c166e55e3882ef3b3f8f7e1d5fdc",
+      "saved_pct": 96.8,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1779870985_2315.png",
+      "optimized_url": "/assets/images/optimized/img_1779870985_2315.webp",
+      "role": "product_main",
+      "profile": {
+        "max_dim": 600,
+        "quality": 85,
+        "responsive_widths": []
+      },
+      "sources": [
+        "saylo_products.main_img:p1779870229668",
+        "products_data.json:p1779870229668"
+      ],
+      "has_alpha": false,
+      "orig_width": 1254,
+      "orig_height": 1254,
+      "orig_bytes": 1213738,
+      "orig_sha256": "bd6f73b86acd164492359152cc4c00b448438d01d80fcca2d8d141e242b4e045",
+      "opt_width": 600,
+      "opt_height": 600,
+      "opt_bytes": 24322,
+      "opt_sha256": "32729876321f62c3f61120c0e5525e8f2ac826ace956dcadeb1c9bee911b1353",
+      "saved_pct": 98.0,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1779871263_2351.png",
+      "optimized_url": "/assets/images/optimized/img_1779871263_2351.webp",
+      "role": "product_main",
+      "profile": {
+        "max_dim": 600,
+        "quality": 85,
+        "responsive_widths": []
+      },
+      "sources": [
+        "saylo_products.main_img:p008",
+        "products_data.json:p008"
+      ],
+      "has_alpha": false,
+      "orig_width": 1254,
+      "orig_height": 1254,
+      "orig_bytes": 1562629,
+      "orig_sha256": "bcd4bfb81152e14a7813c5bc35487a3755b02f24c93194920e260b485c714636",
+      "opt_width": 600,
+      "opt_height": 600,
+      "opt_bytes": 20250,
+      "opt_sha256": "da867dcbc43f6a1bc65c633ed4017fec80e353385580e05ee93d89d22341dc94",
+      "saved_pct": 98.7,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1779871809_7820.png",
+      "optimized_url": "/assets/images/optimized/img_1779871809_7820.webp",
+      "role": "product_main",
+      "profile": {
+        "max_dim": 600,
+        "quality": 85,
+        "responsive_widths": []
+      },
+      "sources": [
+        "saylo_products.main_img:p001",
+        "products_data.json:p001"
+      ],
+      "has_alpha": false,
+      "orig_width": 1254,
+      "orig_height": 1254,
+      "orig_bytes": 1814631,
+      "orig_sha256": "4c28e55443650bc4a268f2cad366a026f69f83c95f4fd1fddd82681c9f940417",
+      "opt_width": 600,
+      "opt_height": 600,
+      "opt_bytes": 55894,
+      "opt_sha256": "e6469c57ccb3eaad2d7cca382088168925b289b89ebe5575650449e92e36bf21",
+      "saved_pct": 96.9,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1779872101_1651.png",
+      "optimized_url": "/assets/images/optimized/img_1779872101_1651.webp",
+      "role": "product_main",
+      "profile": {
+        "max_dim": 600,
+        "quality": 85,
+        "responsive_widths": []
+      },
+      "sources": [
+        "saylo_products.main_img:p1779872103330",
+        "products_data.json:p1779872103330"
+      ],
+      "has_alpha": false,
+      "orig_width": 1254,
+      "orig_height": 1254,
+      "orig_bytes": 1149550,
+      "orig_sha256": "3169d1e4bb2ee437093025f153e8adfde234f5bce3ee6e97f887bc1d3f2b3ce5",
+      "opt_width": 600,
+      "opt_height": 600,
+      "opt_bytes": 27988,
+      "opt_sha256": "8e0c633f6c087df4f7617a4ffadb54555a43c0c8b466eac3b217eb8afb4c3ce1",
+      "saved_pct": 97.6,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1779875574_7402.png",
+      "optimized_url": "/assets/images/optimized/img_1779875574_7402.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:test001[0]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 1390289,
+      "orig_sha256": "92acee1709f45c4d6872546434250c3a55ba557465178296fd163096b946e8df",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 62562,
+      "opt_sha256": "2f39accf183bc645a6cd8035b09cd28bca2b0a78bd79fe94a93ebaafcd4e24e1",
+      "saved_pct": 95.5,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1779875592_6050.png",
+      "optimized_url": "/assets/images/optimized/img_1779875592_6050.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:test001[1]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 1876740,
+      "orig_sha256": "1286a347ff1b7fa8bd050a66e2a94f91baceeffaceb40150628c65b1b5391978",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 92874,
+      "opt_sha256": "bb1985c4e3233d5c7e7f751cbc57539783e4b60459c5703559437a66ca593f6a",
+      "saved_pct": 95.1,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1779875729_2498.png",
+      "optimized_url": "/assets/images/optimized/img_1779875729_2498.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:test001[3]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 1185194,
+      "orig_sha256": "c61a0845444961e70fe4d9e7c6d83b9e7a908cdb1faa460cfceb3319858b5c3a",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 50288,
+      "opt_sha256": "33f366fe45e9fbcd0d6d0dde0d10bfa2602e6b00d7c82654aa313c3b7338867d",
+      "saved_pct": 95.8,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1779878019_4503.png",
+      "optimized_url": "/assets/images/optimized/img_1779878019_4503.webp",
+      "role": "logo",
+      "profile": {
+        "max_dim": 160,
+        "quality": 88,
+        "responsive_widths": []
+      },
+      "sources": [
+        "public/index.html"
+      ],
+      "has_alpha": false,
+      "orig_width": 1254,
+      "orig_height": 1254,
+      "orig_bytes": 959918,
+      "orig_sha256": "c57473631f4d3bd28155c311f6bb1179caa5424553e4e0ae311f3a6ecd9a904a",
+      "opt_width": 160,
+      "opt_height": 160,
+      "opt_bytes": 5586,
+      "opt_sha256": "4f54892c18727eec03055ee8127394b1b4138e75afdc6e4c6a740c9f5b28756d",
+      "saved_pct": 99.4,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1788697217_9556.png",
+      "optimized_url": "/assets/images/optimized/img_1788697217_9556.webp",
+      "role": "product_main",
+      "profile": {
+        "max_dim": 600,
+        "quality": 85,
+        "responsive_widths": []
+      },
+      "sources": [
+        "saylo_products.main_img:test001",
+        "products_data.json:test001"
+      ],
+      "has_alpha": false,
+      "orig_width": 1254,
+      "orig_height": 1254,
+      "orig_bytes": 1581977,
+      "orig_sha256": "c03f5cb84ba30516b30f6e51cd7090b1af38aff059b58079c5793433773f4894",
+      "opt_width": 600,
+      "opt_height": 600,
+      "opt_bytes": 41484,
+      "opt_sha256": "3d894996fbc2c6fc24204787e5f4136ebbddc81fc379b61796425a60ced1bf3f",
+      "saved_pct": 97.4,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1788698630_6938.png",
+      "optimized_url": "/assets/images/optimized/img_1788698630_6938.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p001[0]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 1862008,
+      "orig_sha256": "99d14fb9fda7c7585c730b53b458fd75481b3c7525c642482217d22e08da9c07",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 96884,
+      "opt_sha256": "ba98ee304eecdeb7165149a5d97dcc79a5cd8d97b5a2c4db98970ba94091be4e",
+      "saved_pct": 94.8,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1788699791_5115.png",
+      "optimized_url": "/assets/images/optimized/img_1788699791_5115.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p001[1]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 1694390,
+      "orig_sha256": "80b540e93e4964575c4198ca0339ff2a4a645de16a3806ac9abfce807d9839b0",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 84800,
+      "opt_sha256": "d6387384e96e7a8b9777ae57d74ba6f92ceaf02750fc73623a21b89bbcd2ed5f",
+      "saved_pct": 95.0,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1788700370_4811.png",
+      "optimized_url": "/assets/images/optimized/img_1788700370_4811.webp",
+      "role": "product_main",
+      "profile": {
+        "max_dim": 600,
+        "quality": 85,
+        "responsive_widths": []
+      },
+      "sources": [
+        "saylo_products.main_img:p002",
+        "products_data.json:p002"
+      ],
+      "has_alpha": false,
+      "orig_width": 1254,
+      "orig_height": 1254,
+      "orig_bytes": 1980319,
+      "orig_sha256": "3799a87febde58ab461fa40a3f201af0ad7606ed1347f1da6e9769241072a002",
+      "opt_width": 600,
+      "opt_height": 600,
+      "opt_bytes": 51592,
+      "opt_sha256": "8b2bdaefd01511c01bcceab42dc5776eced6d69a70d188a436e24c5a993f51e9",
+      "saved_pct": 97.4,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1788700782_6107.png",
+      "optimized_url": "/assets/images/optimized/img_1788700782_6107.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p002[0]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 1826478,
+      "orig_sha256": "cd33f5dac41621050c581e4b8849b297574af7bed22cadfd7a862fa781777ed2",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 88482,
+      "opt_sha256": "6abeb38b5003b19e9646cc10e40b362d34899555ad52ac23c410469daf064441",
+      "saved_pct": 95.2,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1788700936_6020.png",
+      "optimized_url": "/assets/images/optimized/img_1788700936_6020.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p002[1]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 1734237,
+      "orig_sha256": "f1fb8035bf3ba60e0425727f4eb22cd9a0653818e88a43d4ba471da4cc0cd0ff",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 81396,
+      "opt_sha256": "fc92d5f35459a30ce92aab35f26650a1c5b1634068f8c910b68c86d8cdb89154",
+      "saved_pct": 95.3,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1788701226_6696.png",
+      "optimized_url": "/assets/images/optimized/img_1788701226_6696.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p002[3]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 1986136,
+      "orig_sha256": "b35e0cd09716772ab55eb23eca7389c4f6703bfff7cfba27809cad9b124252a0",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 95496,
+      "opt_sha256": "5d16a04668f91153b016085955caea9281ec17df3fcd1cf24ffc100db06f0ffd",
+      "saved_pct": 95.2,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1788701848_1972.png",
+      "optimized_url": "/assets/images/optimized/img_1788701848_1972.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p004[0]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 1586509,
+      "orig_sha256": "fba8571fd33e9b7f4e2bc3527580a87411ff66206020245c0ccbf63f18922b5b",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 72072,
+      "opt_sha256": "a748ad1c5971fd221baae18710008e917762346b32cb9ce937d28bd61fb8e6ba",
+      "saved_pct": 95.5,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1788702315_6259.png",
+      "optimized_url": "/assets/images/optimized/img_1788702315_6259.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p004[1]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 2094602,
+      "orig_sha256": "d9adf5f686fd71e16cb74ce2b8fe42c70a0f22accfd9b6234099d97b0c0c0489",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 109920,
+      "opt_sha256": "8f1a31106cd9e361c8349fe437be897d66380153764a5d6ed7084a997b6c7752",
+      "saved_pct": 94.8,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1788702511_7038.png",
+      "optimized_url": "/assets/images/optimized/img_1788702511_7038.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p004[3]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 2014702,
+      "orig_sha256": "54a9e3e5750c9adc953c093a3ef317c028bdd5ad7baf04fd6cf4a1e807249769",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 98738,
+      "opt_sha256": "ea665985e1428e4c4d308c62243b4ce9dbe940344469afd46b8e423b9ba18723",
+      "saved_pct": 95.1,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1788702902_9955.png",
+      "optimized_url": "/assets/images/optimized/img_1788702902_9955.webp",
+      "role": "product_main",
+      "profile": {
+        "max_dim": 600,
+        "quality": 85,
+        "responsive_widths": []
+      },
+      "sources": [
+        "saylo_products.main_img:p004",
+        "products_data.json:p004"
+      ],
+      "has_alpha": false,
+      "orig_width": 1254,
+      "orig_height": 1254,
+      "orig_bytes": 1922971,
+      "orig_sha256": "4e320f7970ae1c46191e4c24cb024b0e45ad1d1b9dd82f61b77b34e3067ef88e",
+      "opt_width": 600,
+      "opt_height": 600,
+      "opt_bytes": 58342,
+      "opt_sha256": "f89d5e0777448eae09024e6e3cdc7298f3171c3bccc7eebc2a530eb77b77107b",
+      "saved_pct": 97.0,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1788708205_3559.png",
+      "optimized_url": "/assets/images/optimized/img_1788708205_3559.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p005[0]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 1973469,
+      "orig_sha256": "35f8c3cbab9841907687e27c5d6f0f8722638eacf27e877894a0dceb83f7ec07",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 96976,
+      "opt_sha256": "962cd45d518f0181e1f77745d7cc850b2849f1d89542b6fa58f3878a8c2297f7",
+      "saved_pct": 95.1,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1788708367_5615.png",
+      "optimized_url": "/assets/images/optimized/img_1788708367_5615.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p005[1]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 1890901,
+      "orig_sha256": "3c21e3233d04bf19d73e6247a13fd71140b803de4cd2882d8bac1a424f07c432",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 90556,
+      "opt_sha256": "666d352e10503362997e7bf8c207a9b183e2e0fdd3c411f1801c0311f9104ea7",
+      "saved_pct": 95.2,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1788708504_1639.png",
+      "optimized_url": "/assets/images/optimized/img_1788708504_1639.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p005[3]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 2001955,
+      "orig_sha256": "569cde09d0ebdaed70ee9a2f64f3030e86db212545292c3339cd8671208e9e28",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 99618,
+      "opt_sha256": "da0750ce4e79b5ad07473e4008a2e45607398061730f6982faf2986fa8240c75",
+      "saved_pct": 95.0,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1788710434_8978.png",
+      "optimized_url": "/assets/images/optimized/img_1788710434_8978.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p1779724385499[0]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 1905564,
+      "orig_sha256": "f818aa63a83cf2c18feb571554b6e920a6c3e7524b9fba61c545a8a2b4c6aee9",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 89864,
+      "opt_sha256": "f669bb1ad499a53dcfebe18c606288fd4bc9eb8dcafb484ac9095ae6344a1b9e",
+      "saved_pct": 95.3,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1788710449_6551.png",
+      "optimized_url": "/assets/images/optimized/img_1788710449_6551.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p1779724385499[1]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 1873339,
+      "orig_sha256": "eb36b1e9631b62b2f0a5489a8beae258ec84b0ca33e1a4928fdff28334f8fe77",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 88740,
+      "opt_sha256": "cb5644c5fe13ca07f67f4002bbf20cfd4dd535875d6bf827546893c62609a94d",
+      "saved_pct": 95.3,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1788710509_3549.png",
+      "optimized_url": "/assets/images/optimized/img_1788710509_3549.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p1779724585947[0]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 1909756,
+      "orig_sha256": "26365468983a31bf64972434dacc7eb20ef1985474a037418ab6e4d13da2e604",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 93890,
+      "opt_sha256": "40381630d92a3aca775d9fda19feb5f45f37331ee218422cdb8dc77e08373ae0",
+      "saved_pct": 95.1,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1788710530_7982.png",
+      "optimized_url": "/assets/images/optimized/img_1788710530_7982.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p1779724585947[1]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 1952931,
+      "orig_sha256": "ac5fceffc549eda5c3d6df3f3b7a18a9414d9789ec5a944d74b1f4afa85d8fe0",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 97506,
+      "opt_sha256": "34a60a8b3027c1a3ec0586c696914435eeb93ab1f22b32f714a633eb27355d3e",
+      "saved_pct": 95.0,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1788710675_9512.png",
+      "optimized_url": "/assets/images/optimized/img_1788710675_9512.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p1779724385499[3]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 1851664,
+      "orig_sha256": "d4ad4e5c7dbf8eaf9a03205853a1d1660ca4b5171d89ed33511a6c5d02b6dc0b",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 85850,
+      "opt_sha256": "eddb6ccfc90ee60076be7bc43bd7f31fe947f5406789b03a7271160c60a52c6e",
+      "saved_pct": 95.4,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1789644353_6635.png",
+      "optimized_url": "/assets/images/optimized/img_1789644353_6635.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p008[0]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 1994306,
+      "orig_sha256": "383c526cb539a3f4559523bb49ac1dadbb6ed0638b0dc143e579bfd2eb979c0f",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 94822,
+      "opt_sha256": "3e9ea9b404d01ca061a9ae34eb3eb4c023bc489e29efa2f2b278e119eeb94cb9",
+      "saved_pct": 95.2,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1789644451_5048.png",
+      "optimized_url": "/assets/images/optimized/img_1789644451_5048.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p008[1]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 2034264,
+      "orig_sha256": "46c41695ed4c93f9b47807abfe1323e58ec04fa3606b0afc101015555b9ee8dc",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 101618,
+      "opt_sha256": "7401e04da56e2eeee7fbeb3cb68a31d52d4ba6c285c33bffbae8031e98ae7492",
+      "saved_pct": 95.0,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1789644756_4605.png",
+      "optimized_url": "/assets/images/optimized/img_1789644756_4605.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p008[3]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1944,
+      "orig_height": 809,
+      "orig_bytes": 2002583,
+      "orig_sha256": "b3869681de64569c98f0274842736f8ac5dd766f7b95da11140a829d9465b345",
+      "opt_width": 1200,
+      "opt_height": 499,
+      "opt_bytes": 103690,
+      "opt_sha256": "baa42d867b21e130a3afaa858e6d6c420fff1c5bde95a1d2304c49e0d0e30bb5",
+      "saved_pct": 94.8,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1789644812_7140.png",
+      "optimized_url": "/assets/images/optimized/img_1789644812_7140.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p1779870229668[0]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 1768391,
+      "orig_sha256": "c2d8adec6b050b57156bd34f493f35e8948635306cb4f96d4628c5a5548e2e0a",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 84690,
+      "opt_sha256": "00911f8069b867b8459929aaced27070ed771e9710cf6039ab23aa58f36b8a47",
+      "saved_pct": 95.2,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1789644840_3097.png",
+      "optimized_url": "/assets/images/optimized/img_1789644840_3097.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p1779870229668[1]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 1780234,
+      "orig_sha256": "5dadc03949c27c78b905c5c5322a104915272245d20dcaf4d4189aa50f25cdfa",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 82630,
+      "opt_sha256": "7d38a4675d391189fe902519accd60f8ef9256974ffcde7c5348c0a6b7edd3c4",
+      "saved_pct": 95.4,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1789644852_5101.png",
+      "optimized_url": "/assets/images/optimized/img_1789644852_5101.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p1779870229668[3]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 1779003,
+      "orig_sha256": "1406404b2a8a0cce701e308ab3fd1e9c4e87e097ce84c882602944437990d18e",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 83356,
+      "opt_sha256": "0348956fa4fbb82212cf796c84c66ad208f638a78f488a2cff9c506af9fd9236",
+      "saved_pct": 95.3,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1789725569_6571.png",
+      "optimized_url": "/assets/images/optimized/img_1789725569_6571.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p003[0]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 1974011,
+      "orig_sha256": "518b70658dd7db66eec77c513a65a4e13f52635e13b04da40b1f02301b30a8bc",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 91520,
+      "opt_sha256": "e99ede1cf70448e9c35d172ba96e546bad3244467a71cb770e64ab670a0904f8",
+      "saved_pct": 95.4,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1789725580_8264.png",
+      "optimized_url": "/assets/images/optimized/img_1789725580_8264.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p003[1]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 1837812,
+      "orig_sha256": "371b94d614ff99edb698b52b0dcc0029d16042f2652ae86d5e072bd6a9efc4de",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 78128,
+      "opt_sha256": "7d70c9f71647caa3b92651a5d330736203a5e34d90aec2861a4dcf4a9d566824",
+      "saved_pct": 95.7,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1789725594_5143.png",
+      "optimized_url": "/assets/images/optimized/img_1789725594_5143.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p003[3]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1944,
+      "orig_height": 809,
+      "orig_bytes": 1755107,
+      "orig_sha256": "27f916ae319b9c5f458bf10f42dae367f4b3ca23a60a439f2bf53871a12458c2",
+      "opt_width": 1200,
+      "opt_height": 499,
+      "opt_bytes": 66992,
+      "opt_sha256": "4d3cf143352d66b23b24e99599709484a2fd04f9d331f0bd8a63f679901bb74a",
+      "saved_pct": 96.2,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1789726717_7716.png",
+      "optimized_url": "/assets/images/optimized/img_1789726717_7716.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p1779868388036[3]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 1903594,
+      "orig_sha256": "c084f305a3b4969e9f65fc1199821aadd6998d343e739ef58273c3cd15cd7437",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 89004,
+      "opt_sha256": "baead8b6eabc01be90bb6f2960cdbaa0dfbeacd858c50a58211dee51f368eb18",
+      "saved_pct": 95.3,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1789726808_3969.png",
+      "optimized_url": "/assets/images/optimized/img_1789726808_3969.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p1779868388036[1]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 1748185,
+      "orig_sha256": "39f5f581cb5b27035e7a7948cb308dd494461b57b198d2f2878449fc7994f3f8",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 75456,
+      "opt_sha256": "b70a19249f37edd8c38821c21b9f22e73ce9871a15fc2550cbb5e94c542ff04a",
+      "saved_pct": 95.7,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1789727211_5755.png",
+      "optimized_url": "/assets/images/optimized/img_1789727211_5755.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p1779872103330[0]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 1719954,
+      "orig_sha256": "650b888dda3d1738f72364533d00742f6dce878cdf751233dc3ebef65a26f486",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 76242,
+      "opt_sha256": "7ebdab70a50f8a3be4ee5f93a8fbb37306a88c08589840397b17f5e056c8ee16",
+      "saved_pct": 95.6,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1789727217_1109.png",
+      "optimized_url": "/assets/images/optimized/img_1789727217_1109.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p1779872103330[1]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 1825942,
+      "orig_sha256": "f1b51339d5ceebbde6f9bec656cfa813572187288f6ec95076886dc35a37a9f0",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 83572,
+      "opt_sha256": "048948082492edc53c0f4624bd05280b2194f9dcbf123c0a724b2520a7e53469",
+      "saved_pct": 95.4,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1789727828_8416.png",
+      "optimized_url": "/assets/images/optimized/img_1789727828_8416.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p1779872530394[0]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 1950367,
+      "orig_sha256": "d140cacce16ff210fb94173cf968ae3da98a5b452e3458beed55ffd57353573d",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 86692,
+      "opt_sha256": "1f308d7f603fcbf6f5a11e85feefbde448ff433b73517c15b74079e4f78a3a0e",
+      "saved_pct": 95.6,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1789727971_7383.png",
+      "optimized_url": "/assets/images/optimized/img_1789727971_7383.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p1779872530394[1]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 1960113,
+      "orig_sha256": "04d9502e4432d645fbb9ffd9ae06a8ccecfad7d3c282ed26d63e2a0036d15875",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 93262,
+      "opt_sha256": "870852df2daa45caf03aac902c307c115b5018860783e83295344031369f2660",
+      "saved_pct": 95.2,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1789727991_8911.png",
+      "optimized_url": "/assets/images/optimized/img_1789727991_8911.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p1779872530394[3]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 1874930,
+      "orig_sha256": "7cb6b50b6a6b13f3daa6bcdee11067e88432101685b6142cb0904aa1fbf67f19",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 81190,
+      "opt_sha256": "be6d0ba68125ecfa9a93d6dabb8f6f5cbfc63ff7ae85634fa047e2a8ad78e62f",
+      "saved_pct": 95.7,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1789728115_7241.png",
+      "optimized_url": "/assets/images/optimized/img_1789728115_7241.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p1779872103330[3]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1944,
+      "orig_height": 809,
+      "orig_bytes": 1838488,
+      "orig_sha256": "f2183626f9be9248dd94557bc9071d7f2247314b1ea7ce2ca814658da74c5742",
+      "opt_width": 1200,
+      "opt_height": 499,
+      "opt_bytes": 82204,
+      "opt_sha256": "1c05dc813263bdee443f6e5247bf86d5f08c2316ae004c9acdd5bf974a9fd7c8",
+      "saved_pct": 95.5,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1789728192_7670.png",
+      "optimized_url": "/assets/images/optimized/img_1789728192_7670.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p1779868388036[0]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 1754293,
+      "orig_sha256": "f16f8636d1168b8ab457909ecc7756a21d5ac31a0c5ea3d84e0d0c732496896c",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 68272,
+      "opt_sha256": "50d21322eef1a6064cb6d5a11a701ad8913356b6b9c9191788adf7424397ebe0",
+      "saved_pct": 96.1,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1789728549_8731.png",
+      "optimized_url": "/assets/images/optimized/img_1789728549_8731.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p1779724585947[3]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 1716717,
+      "orig_sha256": "308d56caad6022ea8eff635aeb5280990fefe3196b3a4a2ac9032df69a4cff76",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 70414,
+      "opt_sha256": "ada0de18608bfe3c4d6f64494d0d1c707840bb3bcd51f5e377c8b8b9a0a045f9",
+      "saved_pct": 95.9,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1789919084_6274.png",
+      "optimized_url": "/assets/images/optimized/img_1789919084_6274.webp",
+      "role": "product_main",
+      "profile": {
+        "max_dim": 600,
+        "quality": 85,
+        "responsive_widths": []
+      },
+      "sources": [
+        "saylo_products.main_img:p1779872530394",
+        "products_data.json:p1779872530394"
+      ],
+      "has_alpha": false,
+      "orig_width": 1254,
+      "orig_height": 1254,
+      "orig_bytes": 1745456,
+      "orig_sha256": "e51215af68761e4ec6b4970bab545006eaf922c09eb71ffadf17c54469025a6f",
+      "opt_width": 600,
+      "opt_height": 600,
+      "opt_bytes": 52216,
+      "opt_sha256": "88e0cadc71d2fc73d32ee106638228f7b3856c960c5800632ab70c922078967d",
+      "saved_pct": 97.0,
+      "responsive": []
+    },
+    {
+      "original_url": "/images/img_1789919844_8154.png",
+      "optimized_url": "/assets/images/optimized/img_1789919844_8154.webp",
+      "role": "product_banner",
+      "profile": {
+        "max_dim": 1200,
+        "quality": 82,
+        "responsive_widths": []
+      },
+      "sources": [
+        "products_data.json.banners:p001[3]"
+      ],
+      "has_alpha": false,
+      "orig_width": 1942,
+      "orig_height": 809,
+      "orig_bytes": 1852277,
+      "orig_sha256": "0a7e17caf799e026f197dcc1a71ab56cafb4e0fba4554c26bde4a33be539357c",
+      "opt_width": 1200,
+      "opt_height": 500,
+      "opt_bytes": 89514,
+      "opt_sha256": "40bc94b3b53ebf6567a0cac4821d2f59edc210719b07acbdfdd517fba0cee4f2",
+      "saved_pct": 95.2,
+      "responsive": []
+    }
+  ]
+}
